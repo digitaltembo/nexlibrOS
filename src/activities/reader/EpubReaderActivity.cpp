@@ -76,6 +76,8 @@ constexpr int PAGE_TURN_RATES[] = {1, 1, 3, 6, 12};
 constexpr size_t initialBookmarkCacheCapacity = 16;
 constexpr float bookmarkProgressEpsilon = 0.0001f;
 constexpr int CLIP_SELECTION_PAGE_WINDOW = 3;
+// Share of the screen an image's bounding box must cover to justify a full-page absolute waveform.
+constexpr int ABSOLUTE_IMAGE_MIN_COVERAGE_PCT = 25;
 
 // Word i's font: headings and CSS font-size runs can differ from the section font.
 int clippingWordFont(const GfxRenderer& renderer, const int fontId, const TextBlock& block, const uint16_t i) {
@@ -2211,7 +2213,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const bool cleanImageBasePending = manualRefreshPending || pagesUntilFullRefresh <= 1;
   const bool needsTextGrayscale = SETTINGS.textAntiAliasing;
   const bool needsAnyGrayscale = needsTextGrayscale || (pageHasImages && !BoardConfig::isEegoA4());
-  const bool absoluteImageGrayscale = pageHasImages && !gpio.deviceIsX3() &&
+  // The absolute waveform flashes the whole page, so small images use the overlay path.
+  int16_t imgX, imgY, imgW, imgH;
+  const bool imageDominatesPage =
+      page->getImageBoundingBox(imgX, imgY, imgW, imgH) &&
+      imgW * imgH * 100 > renderer.getScreenWidth() * renderer.getScreenHeight() * ABSOLUTE_IMAGE_MIN_COVERAGE_PCT;
+  const bool absoluteImageGrayscale = imageDominatesPage && !gpio.deviceIsX3() &&
                                       display.getController() == HalDisplay::Controller::UC8279 &&
                                       renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
   const auto grayscale = renderer.grayscaleCapabilities(absoluteImageGrayscale ? HalDisplay::GrayscaleMode::Absolute
