@@ -266,6 +266,9 @@ class EpubReaderActivity final : public ReaderActivity {
   void onReturnFromEndOfBook() override;
 
   bool skipLoopDelay() override;
+  // A screen pushed over an open overlay (the control center) diffs against
+  // the panel baseline, so settle the deferred chrome refresh first.
+  void onCovered() override { settleOverlayRefresh(); }
 
   ScreenshotInfo getScreenshotInfo() const override;
   CrossPointPosition getCurrentPosition() const;

@@ -32,6 +32,9 @@ class Activity {
   virtual void onExit();
   // Last chance to queue activity-owned state before sleep events are drained.
   virtual void prepareForSleep() {}
+  // Runs with the RenderLock held, just before a pushed activity starts
+  // drawing over this one's framebuffer.
+  virtual void onCovered() {}
   virtual void loop() {}
 
   virtual void render(RenderLock&&) {}
