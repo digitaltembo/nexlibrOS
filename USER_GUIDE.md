@@ -825,6 +825,8 @@ The side keys can be swapped or disabled with **Side Button Layout** in the **[C
 
 **On button-only devices:** Press **Right** or **Side Down** for the next page, and **Left** or **Side Up** for the previous page.
 
+In EPUB books, page-turn presses made while the screen is still refreshing are remembered, up to four in either direction. When the screen is free they are applied together: the reader goes straight to the page you asked for and draws only that one. Four quick presses can therefore show as two screen updates, the first page and then a jump of three.
+
 ### Chapter Navigation
 
 Open the **[Reader Menu](#5-reader-menu)** and choose **Select Chapter** to jump to any chapter.
