@@ -299,6 +299,20 @@ int GfxRenderer::resolveTextFontId(const int fontId, const char* text, const Epd
   return fontId;
 }
 
+bool GfxRenderer::fontCovers(const int fontId, const char* text, const EpdFontFamily::Style style) const {
+  const auto font = fontMap.find(fontId);
+  if (font == fontMap.end()) return true;
+  const auto* cursor = reinterpret_cast<const uint8_t*>(text);
+  while (uint32_t cp = utf8NextCodepoint(&cursor)) {
+    const bool invisible = cp <= ' ' || cp == 0xA0 || cp == 0xAD || (cp >= 0x2000 && cp <= 0x200F) || cp == 0x202F ||
+                           cp == 0x2060 || (cp >= 0xFE00 && cp <= 0xFE0F) || cp == 0xFEFF;
+    if (invisible) continue;
+    if (style & EpdFontFamily::SMALL_CAPS) cp = utf8SmallCapsUpper(cp);
+    if (!font->second.hasCodepoint(cp, style)) return false;
+  }
+  return true;
+}
+
 void GfxRenderer::prewarmFallbackText(const int fontId, const TextGetter getter, const void* ctx,
                                       const uint32_t textCount, const EpdFontFamily::Style style) const {
   if (getter == nullptr || textCount == 0) {

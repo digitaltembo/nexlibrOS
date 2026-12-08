@@ -211,6 +211,9 @@ class GfxRenderer {
                ? fontVariantProvider_.resolveFamily(fontVariantProvider_.ctx, family, scale)
                : 0;
   }
+  // False when fontId is loaded but lacks a character of `text`. Spaces and
+  // invisible format characters do not count.
+  bool fontCovers(int fontId, const char* text, EpdFontFamily::Style style) const;
   // True when fontId is registered, loading it through the variant provider if needed.
   bool ensureFontLoaded(const int fontId) const {
     if (fontMap.count(fontId) != 0) return true;

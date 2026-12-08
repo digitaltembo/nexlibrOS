@@ -75,7 +75,9 @@ namespace {
 // nexlibrOS layouts count from v129: they mix upstream changes in another order, and a
 // card shared with upstream firmware must not load pages laid out by the other one.
 // v129: Book-embedded @font-face fonts (publisherFonts joins the header; upstream v77).
-constexpr uint8_t SECTION_FILE_VERSION = 129;
+// v130: text-transform changes the stored text (upstream v78), and a word its
+//       embedded font cannot draw uses the reader font.
+constexpr uint8_t SECTION_FILE_VERSION = 130;
 // Written into the version field while a build is in progress; patched to
 // SECTION_FILE_VERSION only when the build is finalized. An abandoned /
 // crash-interrupted .bin therefore carries version 0, which loadSectionFile rejects

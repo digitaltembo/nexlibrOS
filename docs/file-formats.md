@@ -110,6 +110,15 @@ if (parsedSize != fileSize) {
 
 ## `section.bin`
 
+### Version 130 (nexlibrOS)
+
+Words are stored after CSS `text-transform` is applied (uppercase, lowercase or
+capitalize), so a cached page holds the transformed text. A word with a character
+its embedded font lacks is laid out in the reader font.
+
+CSS cache version 21 appends a `textTransform` byte to each style, after
+`preserveWhitespace`: 0 none, 1 uppercase, 2 lowercase, 3 capitalize, 4 not declared.
+
 ### Version 129 (nexlibrOS)
 
 The header gains a `publisherFonts` byte after `wordSpacingPercent` (0 off, 1 ignore

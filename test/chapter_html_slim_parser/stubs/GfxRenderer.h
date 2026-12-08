@@ -97,6 +97,12 @@ class GfxRenderer {
     }
     return 0;
   }
+  // Fixture embedded fonts lack these characters.
+  std::string missingInEmbedded;
+  bool fontCovers(int fontId, const char* text, EpdFontFamily::Style) const {
+    return fontId < 900000 || missingInEmbedded.empty() ||
+           std::string(text).find_first_of(missingInEmbedded) == std::string::npos;
+  }
   std::map<int, EpdFontFamily> fontMap;
   int getFontAscenderSize(int fontId) const {
     const auto found = fontAscenders.find(fontId);
