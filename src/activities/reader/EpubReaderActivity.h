@@ -276,6 +276,8 @@ class EpubReaderActivity final : public ReaderActivity {
   // A screen pushed over an open overlay (the control center) diffs against
   // the panel baseline, so settle the deferred chrome refresh first.
   void onCovered() override { settleOverlayRefresh(); }
+  // Auto page turn is reading without input, so it must not trip the sleep timeout.
+  bool preventAutoSleep() override { return automaticPageTurnActive; }
 
   ScreenshotInfo getScreenshotInfo() const override;
   CrossPointPosition getCurrentPosition() const;
