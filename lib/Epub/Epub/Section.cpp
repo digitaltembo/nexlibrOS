@@ -13,6 +13,7 @@
 #include "Epub/css/CssParser.h"
 #include "Page.h"
 #include "hyphenation/Hyphenator.h"
+#include "parsers/AnchorTextOffset.h"
 #include "parsers/ChapterHtmlSlimParser.h"
 
 namespace {
@@ -525,9 +526,15 @@ bool Section::buildSomeMore(const int maxPages) {
   }
 }
 
-bool Section::hasHtmlCache() const {
-  const std::string htmlPath = epub->getCachePath() + "/html/" + std::to_string(spineIndex) + ".html";
-  return Storage.exists(htmlPath.c_str());
+std::string Section::htmlCachePath() const {
+  return epub->getCachePath() + "/html/" + std::to_string(spineIndex) + ".html";
+}
+
+bool Section::hasHtmlCache() const { return Storage.exists(htmlCachePath().c_str()); }
+
+std::optional<uint16_t> Section::findUnindexedAnchor(const std::string& anchor) const {
+  const auto offset = findAnchorTextOffset(htmlCachePath(), anchor);
+  return offset ? getPageForVisibleTextOffset(*offset) : std::nullopt;
 }
 
 std::optional<uint16_t> Section::findAnchorDuringBuild(const std::string& anchor) const {
