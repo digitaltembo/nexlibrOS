@@ -415,6 +415,8 @@ class GfxRenderer {
   void copyGrayscaleLsbBuffers() const;
   void copyGrayscaleMsbBuffers() const;
   void displayGrayBuffer() const;
+  // idleWork: see HalDisplay::displayGrayBuffer().
+  void displayGrayBuffer(void (*idleWork)(void* ctx), void* ctx) const;
   // Active input encoding, used when drawing monochrome overlays into planes.
   bool grayPlanesAreAbsolute() const { return absoluteGrayPlanes; }
 
