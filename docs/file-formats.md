@@ -110,6 +110,12 @@ if (parsedSize != fileSize) {
 
 ## `section.bin`
 
+### Version 131 (nexlibrOS)
+
+Binary layout unchanged. Rebuilds the anchor maps of complete and partial sections, so
+anchors inside a paragraph, at a block boundary or on a carried line point to the page
+that shows them.
+
 ### Version 130 (nexlibrOS)
 
 Words are stored after CSS `text-transform` is applied (uppercase, lowercase or

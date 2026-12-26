@@ -5,6 +5,7 @@
 
 #include <array>
 #include <climits>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <string>
@@ -130,6 +131,7 @@ class ChapterHtmlSlimParser {
     bool bold = false;
     bool firstLetterPending = false;  // capture the current block's first letter
     int spanDepth = -1;               // capturing the text of the span at this depth
+    uint32_t visibleOffset = 0;       // source offset of the drop cap's first codepoint
   } dropCap;
 
   // Open elements with a CSS border or background shade. Each emits a PageBorderBox around
@@ -212,7 +214,11 @@ class ChapterHtmlSlimParser {
   // Anchor-to-page mapping: tracks which page each HTML id attribute lands on
   int completedPageCount = 0;
   std::vector<std::pair<std::string, uint16_t>> anchorData;
-  std::string pendingAnchorId;          // deferred until after previous text block is flushed
+  bool pendingTocPageBreak = false;  // block-level TOC break deferred until previous block is flushed
+  // Queued anchors (<id, offset of the next visible character>) resolved once the next page starts.
+  // Parallel deques reuse std::deque<std::string> and std::deque<uint32_t> already in the firmware.
+  std::deque<std::string> pendingAnchorIds;
+  std::deque<uint32_t> pendingAnchorOffsets;
   std::vector<std::string> tocAnchors;  // the list of anchors that are TOC chapter boundaries
   uint16_t xpathParagraphIndex = 0;
   uint16_t xpathListItemIndex = 0;
@@ -254,7 +260,9 @@ class ChapterHtmlSlimParser {
 
   void updateEffectiveInlineStyle();
   void startNewTextBlock(const BlockStyle& blockStyle, bool paragraphEnd = true);
-  void flushPendingAnchor();
+  void promoteTocPageBreak();
+  void stampPendingAnchorOffsets(uint32_t offset);
+  void flushPendingAnchorsToPage(uint16_t pageNumber);
   void completeCurrentPage();
   void emitCurrentPage();
   void noteContent(int top, int bottom);
