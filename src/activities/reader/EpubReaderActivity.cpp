@@ -2996,6 +2996,24 @@ void EpubReaderActivity::handleOverlayInput() {
       openOverlay(toolOverlay(focusedTool));
       return;
     }
+    if (compactToolbar()) {
+      // No chapter controls on this variant: the side keys keep their reading-page role.
+      const bool pageBack = mappedInput.wasReleased(MappedInputManager::Button::PageBack);
+      const bool pageForward = mappedInput.wasReleased(MappedInputManager::Button::PageForward);
+      if (!pageBack && !pageForward) return;
+      closeOverlayToPage();
+      pendingManualTurn = 0;  // a turn queued before the toolbar opened must not add to this one
+      if (handleEndOfBookPageTurn(pageBack, pageForward)) return;
+      if (RenderLock::peek()) {
+        pendingManualTurn = pageBack ? -1 : 1;
+        pendingManualTurnTouch = false;
+        return;
+      }
+      const bool succeeded = pageTurn(!pageBack);
+      notePageTurn(!pageBack, succeeded);
+      requestUpdate();
+      return;
+    }
     const bool prev = mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool next = mappedInput.wasReleased(MappedInputManager::Button::Down);
     if (prev || next) {

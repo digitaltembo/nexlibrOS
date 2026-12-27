@@ -4,6 +4,7 @@
 Usage:
   python3 scripts/generate_userguide_epub.py           # -> nexlibrOS_User_Guide.epub
   python3 scripts/generate_userguide_epub.py --docs    # -> nexlibrOS_Documentation.epub
+  python3 scripts/generate_userguide_epub.py --intro my_intro.md  # custom Introduction chapter
 
 Requires: markdown, lxml, Pillow.
 """
@@ -107,7 +108,7 @@ a { color: #1a6699; text-decoration: none; }
 
 hr { border: none; border-top: 1px solid #ccc; margin: 1.5em 0; }
 
-img { max-width: 100%; height: auto; }
+img { max-width: 100%; height: auto; display: block; margin: 0.5em auto; }
 
 .callout {
     border-left: 4px solid #888;
@@ -292,11 +293,17 @@ def split_chapters(html: str):
     return chapters
 
 
-def user_guide_chapters():
+def user_guide_chapters(intro: Path = None):
     source = SOURCE_MD.read_text(encoding='utf-8')
     source = preprocess_callouts(strip_toc(source))
-    return [Chapter(f'chap_{anchor}.xhtml', title, SOURCE_MD, fragment)
-            for anchor, title, fragment in split_chapters(render_markdown(source))]
+    chapters = [Chapter(f'chap_{anchor}.xhtml', title, SOURCE_MD, fragment)
+                for anchor, title, fragment in split_chapters(render_markdown(source))]
+    if intro is not None:
+        # Treated as part of USER_GUIDE.md, so `#anchor` links and relative paths resolve the same way
+        intro_html = render_markdown(preprocess_callouts(intro.read_text(encoding='utf-8')))
+        chapters = [c for c in chapters if c.file_name != 'chap_intro.xhtml']
+        chapters.insert(0, Chapter('chap_intro.xhtml', 'Introduction', SOURCE_MD, intro_html))
+    return chapters
 
 
 def doc_chapter(path: Path) -> Chapter:
@@ -426,7 +433,7 @@ def make_ncx(identifier: str, title: str, toc) -> str:
     )
 
 
-def make_opf(identifier: str, title: str, chapters, images) -> str:
+def make_opf(identifier: str, title: str, author: str, chapters, images) -> str:
     modified = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     manifest = [
         '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
@@ -451,7 +458,7 @@ def make_opf(identifier: str, title: str, chapters, images) -> str:
         f'    <dc:identifier id="book-id">{identifier}</dc:identifier>\n'
         f'    <dc:title>{_html.escape(title)}</dc:title>\n'
         '    <dc:language>en</dc:language>\n'
-        '    <dc:creator>CrossPoint Reader Project</dc:creator>\n'
+        f'    <dc:creator>{_html.escape(author)}</dc:creator>\n'
         f'    <meta property="dcterms:modified">{modified}</meta>\n'
         '    <meta name="cover" content="cover-image"/>\n'
         '  </metadata>\n'
@@ -470,13 +477,14 @@ CONTAINER_XML = (
 )
 
 
-def build_epub(include_docs: bool, output: Path):
+def build_epub(include_docs: bool, output: Path, intro: Path = None,
+               author: str = 'CrossPoint Reader Project'):
     if include_docs:
         title, subtitle, identifier = 'nexlibrOS Documentation', 'Documentation', 'nexlibros-docs-v1'
     else:
         title, subtitle, identifier = 'nexlibrOS User Guide', 'User Guide', 'nexlibros-user-guide-v1'
 
-    guide = user_guide_chapters()
+    guide = user_guide_chapters(intro)
     groups = docs_groups() if include_docs else []
     chapters = guide + [c for _title, group in groups for c in group]
 
@@ -514,7 +522,7 @@ def build_epub(include_docs: bool, output: Path):
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr(zipfile.ZipInfo('mimetype'), 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
         z.writestr('META-INF/container.xml', CONTAINER_XML)
-        z.writestr('OEBPS/content.opf', make_opf(identifier, title, chapters, image_list))
+        z.writestr('OEBPS/content.opf', make_opf(identifier, title, author, chapters, image_list))
         z.writestr('OEBPS/toc.ncx', make_ncx(identifier, title, toc))
         z.writestr('OEBPS/nav.xhtml', make_nav(toc))
         z.writestr('OEBPS/style/main.css', CSS)
@@ -534,9 +542,12 @@ def main():
     parser.add_argument('--docs', action='store_true',
                         help='append docs/*.md and docs/contributing/*.md after the user guide')
     parser.add_argument('-o', '--output', type=Path, help='output .epub path')
+    parser.add_argument('--intro', type=Path,
+                        help='markdown file that replaces the Introduction chapter')
+    parser.add_argument('--author', default='CrossPoint Reader Project', help='book author')
     args = parser.parse_args()
     output = args.output or (OUTPUT_DOCS if args.docs else OUTPUT_GUIDE)
-    build_epub(args.docs, output)
+    build_epub(args.docs, output, args.intro, args.author)
 
 
 if __name__ == '__main__':

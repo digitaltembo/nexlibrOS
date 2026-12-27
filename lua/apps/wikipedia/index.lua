@@ -1,5 +1,5 @@
 -- title: Wikipedia
--- description: Offline Wikipedia articles
+-- description: Compendium of All Human Knowledge
 -- permissions: lookupHook:wiki
 --
 -- Reads a pack built by scripts/wikipedia/build_wiki_pack.py from the app's
