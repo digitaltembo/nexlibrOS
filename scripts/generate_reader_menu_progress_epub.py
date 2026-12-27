@@ -3,7 +3,7 @@
 Generate test EPUB for the reader menu's chapter/book progress line (#3434).
 
 The menu header reads "Chapter: X/Y pages | Book: N%". Opening a sub-screen
-(Select Chapter, Text Settings) releases the current section to free RAM; on
+(Select Chapter, Font/Layout Settings) releases the current section to free RAM; on
 return the header must show the same values, and "Go to %" must open at the
 same book percentage.
 
@@ -56,7 +56,7 @@ if __name__ == '__main__':
         ("Short Chapter", make_chapter("Short Chapter",
             "<p><b>Check:</b> turn two pages, open the reader menu and note the Chapter and "
             "Book values. Select Chapter, then Back: the values must be unchanged. Repeat with "
-            "Text Settings. Go to % must open at the Book value.</p>\n" + prose(3434, 400))),
+            "Font/Layout Settings. Go to % must open at the Book value.</p>\n" + prose(3434, 400))),
         ("Long Chapter", make_chapter("Long Chapter",
             "<p><b>Check:</b> this chapter is still being laid out while you read it. Turn ten "
             "pages, open the reader menu, note the Chapter total, Select Chapter, then Back. "

@@ -370,9 +370,9 @@ Some settings only appear on devices that support them, such as touch controls, 
 
 #### 3.6.3 Reader
 
-- **Text Settings**: A sub-screen that collects the settings controlling how book text is laid out: **Reader Font Family**, **Reader Font Size**, **Line Spacing**, **Word spacing**, **Character spacing**, **Screen Margin**, **Paragraph Alignment**, **Embedded Style**, **Focus Reading**, **Hyphenation**, **Extra Paragraph Spacing**, **Paragraph Indentation**, and **Text Anti-Aliasing**. Several of these are described below.
+- **Font/Layout Settings**: A sub-screen that collects the settings controlling how book text is laid out: **Reader Font Family**, **Reader Font Size**, **Line Spacing**, **Word spacing**, **Character spacing**, **Screen Margin**, **Paragraph Alignment**, **Embedded Style**, **Focus Reading**, **Hyphenation**, **Extra Paragraph Spacing**, **Paragraph Indentation**, and **Text Anti-Aliasing**. Several of these are described below.
 
-- **Manage Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
+- **Download Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
 
 - **Customise Status Bar**: Choose what the status bar shows while reading: chapter page count, book percentage, a book or chapter progress bar and its thickness, the book or chapter title, the battery, and the clock.
 
@@ -756,17 +756,17 @@ Transparent overlay files are intentionally separate from normal sleep images. R
 Noto Serif and OpenDyslexic are optional SD card fonts. Install `NotoSerif` to use
 the former built-in serif family. On upgrade, an existing Noto Serif selection
 uses `NotoSerif` if installed; otherwise, the reader switches to Noto Sans. After
-installing the family later, select it in **Settings → Reader → Text Settings → Reader Font Family**.
+installing the family later, select it in **Settings → Reader → Font/Layout Settings → Reader Font Family**.
 
 CrossPoint loads additional fonts from the SD card. Custom fonts can add Chinese, Japanese, Korean, and other scripts that the built-in reader fonts lack. If your device have external RAM, you can copy `.ttf`, `.otf`, and `.ttc` files directly. Otherwise, use `.cpfont` files made from those fonts. 
 
 There are three ways to install fonts:
 
-1. **Download from device (recommended):** Go to **Settings → Reader → Manage Fonts**, browse the available font families, and select one to download over Wi-Fi.
+1. **Download from device (recommended):** Go to **Settings → Reader → Download Fonts**, browse the available font families, and select one to download over Wi-Fi.
 2. **Upload via web interface:** While in **File Transfer** mode, open the web UI and use the **Fonts** tab to upload `.cpfont` files. The Fonts tab does not accept TTF/OTF/TTC files.
 3. **Manual SD card copy:** Copy `.cpfont` families from the [crosspoint-fonts repository](https://github.com/crosspoint-reader/crosspoint-fonts) to `/.fonts/` or `/fonts/`. If your device have external RAM, you can also copy TTF/OTF/TTC files there without conversion.
 
-Once installed, custom fonts appear in **Settings → Reader → Text Settings → Reader Font Family** alongside the built-in fonts.
+Once installed, custom fonts appear in **Settings → Reader → Font/Layout Settings → Reader Font Family** alongside the built-in fonts.
 
 See [docs/sd-card-fonts.md](./docs/sd-card-fonts.md) for full installation details and SD card folder structure.
 
@@ -920,7 +920,7 @@ Available options include:
 - **Go Home** – Close the book and return to the Home screen.
 - **Sync Progress** – Push or pull reading progress with a KOReader sync server (see [KOReader Sync Quick Setup](#3610-koreader-sync-quick-setup)).
 - **Delete Book Cache** – Clear the cached layout data for the current book, forcing a re-index on next open.
-- **Text Settings** – Change the font, size, spacing, and other text layout settings without leaving the book.
+- **Font/Layout Settings** – Change the font, size, spacing, and other text layout settings without leaving the book.
 
 On touch devices, **Look Up** and **Highlight** only appear when **Long-Press Word to Look Up** is turned off, since long-pressing a word offers both.
 
