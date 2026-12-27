@@ -47,7 +47,7 @@ class HalStorage::StorageLock {
 
 void HalStorage::prepareForDeepSleep() {
   StorageLock lock;
-  SDCard.shutdown();
+  if (!SDCard.shutdown()) LOG_ERR("SD", "Card shutdown failed before sleep");
 }
 
 bool HalStorage::beginUsbDrive() {

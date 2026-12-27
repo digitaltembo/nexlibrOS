@@ -359,7 +359,7 @@ Some settings only appear on devices that support them, such as touch controls, 
   - "Cover Grid" - A grid of book covers on the **[Home Screen](#31-home-screen)** *(only on devices with external RAM)*
   - "nexlibrOS" - Recent-book cards with progress rings and an icon bar on the **[Home Screen](#31-home-screen)** *(X4 Pro only; the default there)*
 
-- **Sunlight Fading Fix**: Configure whether to enable a software-fix for the issue where white X4 models may fade when used in direct sunlight *(not shown on the X4 Pro or X4 Classic)*:
+- **Sunlight Fading Fix**: Configure whether to enable a software-fix for the issue where white X4 models may fade when used in direct sunlight *(X3 and X4 only)*:
   
   - "OFF" (default) - Disable the fix
   - "ON" - Enable the fix
@@ -370,7 +370,7 @@ Some settings only appear on devices that support them, such as touch controls, 
 
 #### 3.6.3 Reader
 
-- **Font/Layout Settings**: A sub-screen that collects the settings controlling how book text is laid out: **Reader Font Family**, **Reader Font Size**, **Line Spacing**, **Word spacing**, **Character spacing**, **Screen Margin**, **Paragraph Alignment**, **Embedded Style**, **Focus Reading**, **Hyphenation**, **Extra Paragraph Spacing**, **Paragraph Indentation**, and **Text Anti-Aliasing**. Several of these are described below.
+- **Font/Layout Settings**: A sub-screen that collects the settings controlling how book text is laid out: **Reader Font Family**, **Reader Font Size**, **Line Spacing**, **Word spacing**, **Character spacing**, **Screen Margin**, **Paragraph Alignment**, **Embedded Style**, **Publisher Fonts** *(devices with external RAM)*, **Focus Reading**, **Hyphenation**, **Extra Paragraph Spacing**, **Paragraph Indentation**, and **Text Anti-Aliasing**. Several of these are described below.
 
 - **Download Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
 
@@ -391,7 +391,7 @@ Some settings only appear on devices that support them, such as touch controls, 
 
 - **Embedded Style**: Whether to use the EPUB file's embedded HTML and CSS stylisation and formatting; options are "ON" or "OFF".
 
-- **Publisher Fonts**: On devices with external RAM, open **Font/Layout Settings → Style** to choose how fonts embedded in an EPUB are used. **Embedded Style** must be on, and the book must contain supported font files.
+- **Publisher Fonts**: On devices with external RAM, open **Font/Layout Settings → Style** to choose how fonts embedded in an EPUB are used. **Embedded Style** must be on, and the book must contain TTF or OTF font files. WOFF fonts and files over 4 MB are not used.
   - **Off**: Use your selected reading font instead of the book's embedded fonts.
   - **Ignore Body Font** (default): Use your selected reading font instead of the publisher's main body font. Allow other embedded fonts from the book. Text using the same font family as the book's body also uses your selected reading font.
   - **All Text**: Use the book's embedded fonts wherever they are specified and supported, with your reading font as the fallback.
@@ -840,7 +840,7 @@ To skip chapters with the keys, set **Long-Press Button Behavior** in the **[Con
 
 ### Auto Page Turn
 
-Auto Page Turn automatically advances pages at a set interval, useful for hands-free reading. This feature can be enabled and configured from the **[Reader Menu](#5-reader-menu)** while reading an EPUB.
+Auto Page Turn automatically advances pages at a set interval, useful for hands-free reading. This feature can be enabled and configured from the **[Reader Menu](#5-reader-menu)** while reading an EPUB. While it is running, the device does not go to sleep automatically, so stop it when you finish reading to save battery.
 
 ### Tilt Page Turn (X3 only)
 

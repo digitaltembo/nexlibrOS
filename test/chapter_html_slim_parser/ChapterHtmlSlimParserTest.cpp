@@ -1466,6 +1466,26 @@ TEST_F(ChapterBlockDecorationTest, WordsAnEmbeddedFontCannotDrawUseTheReaderFont
   EXPECT_EQ(first.wordFontId(1, NOTOSANS_14_FONT_ID), HAND_FONT);
 }
 
+TEST_F(ChapterBlockDecorationTest, DropCapAnEmbeddedFontCannotDrawUsesTheReaderFont) {
+  renderer.embeddedFamilies = {CssParser::hashFontFamily("Handscript")};
+  parser.fontId = NOTOSANS_14_FONT_ID;
+  renderer.missingInEmbedded = "Z";
+  parser.setPublisherFonts(PublisherFonts::All);
+  for (const char* letter : {"T", "Z"}) {
+    open("p", "font-family: Handscript");
+    open("span", "float: left; font-size: 3em");
+    text(letter);
+    close("span");
+    text("ebras " + words(30));
+    close("p");
+  }
+
+  const auto caps = elementsWithTag(TAG_PageDropCap);
+  ASSERT_EQ(caps.size(), 2u);
+  EXPECT_GE(static_cast<const PageDropCap*>(caps[0])->getFontId(), 900000);
+  EXPECT_LT(static_cast<const PageDropCap*>(caps[1])->getFontId(), 900000);
+}
+
 class PublisherBodyFontTest : public ChapterBlockDecorationTest {
  protected:
   std::filesystem::path directory;

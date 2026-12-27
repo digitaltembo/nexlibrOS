@@ -442,12 +442,16 @@ const uint8_t* TtfEpdFont::bitmapThunk(void* ctx, const EpdGlyph* glyph) {
   return static_cast<Face*>(ctx)->bmp.data() + glyph->dataOffset;
 }
 bool TtfEpdFont::coverageThunk(void* ctx, const uint32_t codepoint) {
-  // All styles share one file → coverage comes from the always-live regular face.
-  Face& reg = static_cast<Face*>(ctx)->owner->faces_[0];
-  if (reg.ft.hasGlyph(codepoint)) return true;
+  // A style with its own file may hold other characters than the regular one.
+  // Styles made from the regular file use its always-live face.
+  Face& self = *static_cast<Face*>(ctx);
+  Face& face = self.srcIndex == Regular ? self.owner->faces_[Regular] : self;
+  if (!face.inited) self.owner->initFace(face);
+  if (!face.ready) return false;
+  if (face.ft.hasGlyph(codepoint)) return true;
   // Ligature presentation codepoints resolvable through GSUB despite no cmap
   // entry (some EPUBs carry literal U+FB01/U+FB02 in their text).
-  return codepoint >= 0xFB00u && codepoint <= 0xFB04u && reg.ligGid[codepoint - 0xFB00u] != 0;
+  return codepoint >= 0xFB00u && codepoint <= 0xFB04u && face.ligGid[codepoint - 0xFB00u] != 0;
 }
 
 EpdFontFamily TtfEpdFont::family() const {
@@ -462,8 +466,13 @@ bool TtfEpdFont::build(const char* utf8) {
 bool TtfEpdFont::addCoverage(const char* utf8) {
   if (!loaded_ || utf8 == nullptr) return false;
   const auto* p = reinterpret_cast<const unsigned char*>(utf8);
-  while (*p != '\0') faultGlyph(faces_[0], utf8NextCodepoint(&p));
-  return true;
+  bool complete = true;
+  while (*p != '\0') {
+    const uint32_t cp = utf8NextCodepoint(&p);
+    // A character the font lacks is not a failure; one it has but could not cache is.
+    if (faultGlyph(faces_[0], cp) == nullptr && coverageThunk(&faces_[0], cp)) complete = false;
+  }
+  return complete;
 }
 
 #endif  // CROSSPOINT_VECTOR_FONTS

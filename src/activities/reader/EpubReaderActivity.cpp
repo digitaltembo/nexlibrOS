@@ -471,6 +471,10 @@ bool EpubReaderActivity::openDictionaryAtPoint(const int x, const int y) {
 
 void EpubReaderActivity::startWordSelect(std::unique_ptr<DictionaryWordSelectActivity> activity) {
   startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+    if (PRERENDER_BUILT) {
+      RenderLock lock;
+      pagePrerender.valid = false;  // word selection can delete a highlight
+    }
     const DictionaryWordSelectActivity::Outcome outcome = std::move(wordSelectOutcome);
     wordSelectOutcome = {};
     if (outcome.startHighlight) {
@@ -2132,6 +2136,8 @@ void EpubReaderActivity::renderBook() {
     }
   }
 
+  // Messages and the toolbar are drawn over the page (see pushOverlayRefresh).
+  const ReaderUtils::ReaderRefreshScope readerRefresh;
   showPendingSyncSaveError();
 
   if (pendingScreenshot) {
@@ -2253,8 +2259,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   // refresh; any other repaint drops it (see PagePrerender). A change of chapter,
   // font, margins, layout or orientation reloads the chapter, which drops it too.
   const int turnDirection = std::exchange(pendingTurnDirection, 0);
-  // It has no bookmark marker, so a bookmarked page is drawn from scratch.
   if (turnDirection == 0) pagePrerender.valid = false;
+  // It has no bookmark marker, so a bookmarked page is drawn from scratch.
   const bool prerenderHit =
       PRERENDER_BUILT && pagePrerender.valid && section && SETTINGS.textAntiAliasing && !currentPageBookmarked &&
       pagePrerender.page == section->currentPage && pagePrerender.pageCount == section->pageCount &&
@@ -2926,6 +2932,9 @@ void EpubReaderActivity::discardOverlayPage() {
 // the chrome answers taps and buttons the moment it is visible instead of only
 // after a blocking displayBuffer() returns. Caller must hold the RenderLock.
 void EpubReaderActivity::pushOverlayRefresh() {
+  // The page stays on screen under the overlay. Without this, the panel turns the
+  // first FAST refresh after an anti-aliased page into a flashing HALF.
+  const ReaderUtils::ReaderRefreshScope readerRefresh;
   if (renderer.supportsAsyncRefresh()) {
     renderer.displayBufferAsync(HalDisplay::FAST_REFRESH);
     overlayRefreshPending = true;

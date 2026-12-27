@@ -14,6 +14,7 @@
 #include "ClippingStore.h"
 #include "CrossPointSettings.h"
 #include "DictionaryDefinitionActivity.h"
+#include "ReaderUtils.h"
 #include "activities/apps/LuaAppActivity.h"
 #include "clippings/ClippingText.h"
 #include "components/UITheme.h"
@@ -639,6 +640,8 @@ void DictionaryWordSelectActivity::drawHints() const {
 }
 
 void DictionaryWordSelectActivity::render(RenderLock&&) {
+  // The page stays on screen, so keep the panel's non-flashing page refresh.
+  const ReaderUtils::ReaderRefreshScope readerRefresh;
   // Differential fast path: only the highlight moved and the framebuffer
   // still holds a clean page (no popup or sub-activity since the last full
   // repaint). Restore the pixels under the old highlight, draw the new one,

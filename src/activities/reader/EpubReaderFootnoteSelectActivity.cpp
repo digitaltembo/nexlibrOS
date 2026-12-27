@@ -7,6 +7,7 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "ReaderUtils.h"
 #include "components/UITheme.h"
 
 namespace {
@@ -128,6 +129,8 @@ bool EpubReaderFootnoteSelectActivity::drawHighlightWithSnapshot() {
 }
 
 void EpubReaderFootnoteSelectActivity::render(RenderLock&&) {
+  // The page stays on screen, so keep the panel's non-flashing page refresh.
+  const ReaderUtils::ReaderRefreshScope readerRefresh;
   // Differential fast path: only the highlight moved and the framebuffer still
   // holds a clean page.
   if (snapshotIdx >= 0 && !footnoteLinks.empty() && selected != snapshotIdx) {

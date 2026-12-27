@@ -123,6 +123,11 @@
       "$ref": "#/$defs/toggle",
       "default": 1
     },
+    "publisherFonts": {
+      "description": "Fonts embedded in the book: 0 = off, 1 = ignore body font, 2 = all text. Boards with PSRAM only.",
+      "$ref": "#/$defs/enum3",
+      "default": 1
+    },
     "focusReadingEnabled": {
       "description": "Bold the first part of each word.",
       "$ref": "#/$defs/toggle",

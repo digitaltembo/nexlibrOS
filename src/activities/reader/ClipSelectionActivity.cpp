@@ -15,6 +15,7 @@
 #include "ClippingStore.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "ReaderUtils.h"
 #include "activities/ActivityResult.h"
 #include "clippings/ClippingText.h"
 #include "clippings/SelectionGeometry.h"
@@ -881,6 +882,8 @@ void ClipSelectionActivity::drawSelection() const {
 }
 
 void ClipSelectionActivity::render(RenderLock&&) {
+  // The page stays on screen, so keep the panel's non-flashing page refresh.
+  const ReaderUtils::ReaderRefreshScope readerRefresh;
   if (actionPopup.processRender(renderer, mappedInput)) {
     lastRenderedPageOffset = -1;
     return;

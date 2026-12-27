@@ -756,7 +756,8 @@ void ChapterHtmlSlimParser::layoutDropCapLines(
   dropCap = DropCapState{};
 
   // Enlarging the family's largest built-in size keeps outlines smoothest.
-  const int capFontId = fontIdFor(3.0f, currentTextBlock->getBlockStyle().fontFamily);
+  int capFontId = fontIdFor(3.0f, currentTextBlock->getBlockStyle().fontFamily);
+  if (!renderer.fontCovers(capFontId, text, capStyle)) capFontId = fontIdFor(3.0f, 0);
   const int lineHeight = renderer.getLineHeight(layoutFontId, lineCompression);
   const int ascender = renderer.getFontAscenderSize(layoutFontId);
   int32_t advanceFP = 0;

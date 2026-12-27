@@ -902,6 +902,8 @@ void SleepActivity::renderLastScreenSleepScreen() const {
   if (gpio.deviceIsX3()) {
     renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
   } else {
+    // Keeps FAST from becoming a flashing HALF after an anti-aliased page.
+    const ReaderUtils::ReaderRefreshScope readerRefresh;
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }
 }
