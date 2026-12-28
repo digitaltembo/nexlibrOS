@@ -17,6 +17,12 @@ resolve inside the app directory. `require("a.b")` loads `/apps/<name>/a/b.lua`,
 The repository's `lua/apps/` mirrors this layout; copy its contents to `/apps`
 on the SD card to install the bundled apps and libraries.
 
+**File Transfer → Get Apps** installs them over Wi-Fi from the nexlibrOS site.
+`scripts/build_site.py` publishes every app in `lua/apps/` there as
+`apps/<name>.zip`, listed in `apps/apps.json`. The directory name may use only
+`a-z`, `0-9`, `_` and `-`. The zip carries its own copy of the `.lib` modules
+the app requires, and installing it replaces only the files it contains.
+
 The **Apps** row appears in the Plugins picker (Home → Plugins, or Settings →
 System → Plugins) whenever an `/apps/<name>/index.lua` exists. Directories
 whose names start with `.` are not apps.

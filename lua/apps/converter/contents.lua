@@ -7,7 +7,7 @@
 -- section's rows in catalog.txt, so only names stay in memory.
 
 local C = ...
-local lines = C.use("/apps/.lib/lines.lua")
+local lines = C.use("lines.lua")
 
 return function(stamp)
   local index = { kinds = {}, groups = "", money_count = 0 }

@@ -152,6 +152,8 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
     modeName = "Create Hotspot";
   } else if (mode == NetworkMode::CLOUD_LIBRARIES) {
     modeName = "Cloud Libraries";
+  } else if (mode == NetworkMode::GET_APPS) {
+    modeName = "Get Apps";
 #if FREEINK_CAP_USB_MSC
   } else if (mode == NetworkMode::USB_DRIVE) {
     modeName = "USB Drive";
@@ -161,6 +163,11 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
 
   if (mode == NetworkMode::CLOUD_LIBRARIES) {
     activityManager.goToBrowser();
+    return;
+  }
+
+  if (mode == NetworkMode::GET_APPS) {
+    activityManager.goToGetApps();
     return;
   }
 

@@ -18,8 +18,9 @@
 -- their JSON text.
 
 -- Not require(), which would keep jsonstream loaded after the build.
-local JSONSTREAM = "/apps/.lib/jsonstream.lua"
-local jsonstream = assert(load(assert(fs.read(JSONSTREAM), "Missing " .. JSONSTREAM), "@jsonstream.lua"))()
+local JSONSTREAM = "jsonstream.lua"
+local jsonstream = assert(load(assert(fs.read(JSONSTREAM) or fs.read("/apps/.lib/" .. JSONSTREAM),
+  "Missing " .. JSONSTREAM), "@jsonstream.lua"))()
 
 local KINDS = { { "length", "Length" }, { "area", "Area" }, { "volume", "Volume" }, { "mass", "Mass" },
   { "count", "Count" } }

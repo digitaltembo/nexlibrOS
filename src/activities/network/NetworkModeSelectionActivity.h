@@ -5,7 +5,7 @@
 #include "activities/UiListActivity.h"
 
 // Order matches the menu rows; USB_DRIVE stays last because it is capability-gated.
-enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, CLOUD_LIBRARIES, USB_DRIVE };
+enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, CLOUD_LIBRARIES, GET_APPS, USB_DRIVE };
 
 /**
  * NetworkModeSelectionActivity presents the user with a choice:
@@ -13,6 +13,7 @@ enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, CLOUD_LI
  * - "Connect to Calibre" - Use Calibre wireless device transfers
  * - "Create Hotspot" - Create an Access Point that others can connect to (AP mode)
  * - "Cloud Libraries" - Browse configured OPDS servers
+ * - "Get Apps" - Download Lua apps from the nexlibrOS site
  *
  * The onModeSelected callback is called with the user's choice.
  * The onCancel callback is called if the user presses back.
@@ -24,9 +25,9 @@ class NetworkModeSelectionActivity final : public UiListActivity {
   explicit NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
 #if FREEINK_CAP_USB_MSC
-  static constexpr int MENU_ITEM_COUNT = 5;
+  static constexpr int MENU_ITEM_COUNT = 6;
 #else
-  static constexpr int MENU_ITEM_COUNT = 4;
+  static constexpr int MENU_ITEM_COUNT = 5;
 #endif
 
   void onModeSelected(NetworkMode mode);

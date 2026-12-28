@@ -242,9 +242,11 @@ The index is created automatically the first time the Library is opened, and reb
 
 ### 3.5 File Transfer Screen
 
-The File Transfer screen allows you to upload and manage files on the device. When you enter the screen, choose **Join a Network**, **Calibre Wireless**, **Create Hotspot**, or **Cloud Libraries** (on the X4 Pro, **USB Drive** is also offered). The first three start the web server for the selected mode.
+The File Transfer screen allows you to upload and manage files on the device. When you enter the screen, choose **Join a Network**, **Calibre Wireless**, **Create Hotspot**, **Cloud Libraries**, or **Get Apps** (on the X4 Pro, **USB Drive** is also offered). The first three start the web server for the selected mode.
 
 **Cloud Libraries** opens the OPDS browser, which lets you browse, search, and download from the servers configured in **[OPDS Servers](#368-opds-servers-multiple-libraries)**. When a catalog offers several EPUB downloads for one book, nexlibrOS picks an `.x4.epub` or `.x3.epub` file (an EPUB optimized for these devices, such as one made with the Calibre plugin) over a plain `.epub`.
+
+**Get Apps** lists the [apps](#39-apps) on the nexlibrOS site and downloads the ones you tap over Wi-Fi.
 
 See the [web server docs](./docs/webserver.md) for more information on how to connect to the web server and upload files.
 
@@ -783,7 +785,9 @@ See [docs/sd-card-fonts.md](./docs/sd-card-fonts.md) for full installation detai
 
 Apps are small Lua programs that run from the SD card. Each app is a folder in `/apps/` containing an `index.lua` file.
 
-**Installing:** Copy the contents of the repository's `lua/apps/` folder to `/apps/` on the SD card. This includes the shared `.lib` folder that several apps depend on.
+**Installing:** Open **File Transfer → Get Apps**, join a Wi-Fi network, and tap an app to download it. Tap an app marked **Installed** to download the latest version; your notes, saves, and other files in its folder are kept.
+
+To install without Wi-Fi, copy the contents of the repository's `lua/apps/` folder to `/apps/` on the SD card. This includes the shared `.lib` folder that several apps depend on.
 
 **Opening:** With the [nexlibrOS theme](#nexlibros-theme), tap the **Apps** icon on the Home screen. With any theme, open **Plugins** on the Home screen and choose **Apps**. Tap the **Home** key to leave an app (or press **Back** on button-only devices).
 

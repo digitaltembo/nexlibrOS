@@ -36,10 +36,10 @@ local C = { S = S, listview = listview, CATALOG = "catalog.txt", COINS = "coins.
 local form_view = listview.new(64)
 local header_bottom = 0
 
--- Runs the Lua file at path (relative to the app directory, or under
--- /apps/.lib) with C as its chunk argument; nothing is cached.
+-- Runs the Lua file at path (relative to the app directory, else to /apps/.lib,
+-- as require looks) with C as its chunk argument; nothing is cached.
 function C.use(path)
-  local source = fs.read(path)
+  local source = fs.read(path) or fs.read("/apps/.lib/" .. path)
   if not source then error("Missing " .. path, 0) end
   local chunk = assert(load(source, "@" .. path))
   source = nil
@@ -147,7 +147,7 @@ local AMOUNT_KEYS = {
 
 -- Opens the number pad, loaded for as long as it is open.
 function C.numpad(opts)
-  C.use("/apps/.lib/numpad.lua").open(opts)
+  C.use("numpad.lua").open(opts)
 end
 
 local function ask_amount()

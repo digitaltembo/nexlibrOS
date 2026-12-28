@@ -8,7 +8,7 @@
 local C = ...
 local S = C.S
 local big, norm, num, year_text = C.big, C.norm, C.num, C.year_text
-local jsonstream = C.use("/apps/.lib/jsonstream.lua")
+local jsonstream = C.use("jsonstream.lua")
 local coins = C.use("coins.lua")
 local fmt, log10, denom_value = coins.fmt, coins.log10, coins.denom_value
 

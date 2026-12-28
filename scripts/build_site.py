@@ -310,22 +310,31 @@ def build_apps(out, md, inline):
     lib = apps_dir / ".lib"
     dest = out / "apps"
     dest.mkdir()
-    rows, described = [], guide_apps(md)
+    rows, listed, described = [], [], guide_apps(md)
     for app in sorted(p for p in apps_dir.iterdir() if p.is_dir() and not p.name.startswith(".") and (p / "index.lua").exists()):
         meta = lua_header(app / "index.lua")
         title = meta.get("title", app.name)
-        # shared modules the app requires that it does not carry itself
-        needs = sorted({m for f in app.rglob("*.lua") for m in re.findall(r"require\(\s*[\"']([\w.]+)[\"']\s*\)", f.read_text())
-                        if not (app / (m.replace(".", "/") + ".lua")).exists() and (lib / (m.replace(".", "/") + ".lua")).exists()})
+        # shared modules the app loads, by require("name") or as a "name.lua" file, and does not carry itself
+        code = "\n".join(f.read_text() for f in app.rglob("*.lua"))
+        named = {m.replace(".", "/") for m in re.findall(r"require\(\s*[\"']([\w.]+)[\"']\s*\)", code)}
+        named |= set(re.findall(r"[\"']([\w/]+)\.lua[\"']", code))
+        needs = sorted(m for m in named if not (app / f"{m}.lua").exists() and (lib / f"{m}.lua").exists())
         zpath = dest / f"{app.name}.zip"
         with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
             zip_tree(zf, app, f"apps/{app.name}")
+            # Inside the app's own folder, where require() looks first: installing one app then
+            # never changes a module another app uses.
             for m in needs:
-                zf.write(lib / (m.replace(".", "/") + ".lua"), f"apps/.lib/{m.replace('.', '/')}.lua")
+                zf.write(lib / f"{m}.lua", f"apps/{app.name}/{m}.lua")
         does, where = described.get(title, (meta.get("description", ""), "—"))
+        # the script's own description, else the guide's first sentence without its Markdown
+        summary = meta.get("description") or re.split(r"(?<=\.)\s", re.sub(r"[*`]", "", does))[0]
+        listed.append({"name": app.name, "title": title, "description": summary})
         where_html = "" if where.strip() in ("—", "-", "") else f'<p class="where">Files: {inline(where)}</p>'
         rows.append(f'<li><h2>{html.escape(title)}</h2><p>{inline(does)}</p>{where_html}'
                     f'<a class="get" href="apps/{zpath.name}" download>Download<small>{size_text(zpath.stat().st_size)} zip</small></a></li>')
+    # read by the reader's Get Apps screen (src/activities/apps/GetAppsActivity.cpp)
+    (dest / "apps.json").write_text(json.dumps({"apps": listed}, ensure_ascii=False, indent=1) + "\n")
     everything = dest / "nexlibrOS-apps.zip"
     with zipfile.ZipFile(everything, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         zip_tree(zf, apps_dir, "apps")

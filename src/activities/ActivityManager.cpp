@@ -15,6 +15,7 @@
 #include "CrossPointSettings.h"
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
+#include "apps/GetAppsActivity.h"
 #include "apps/LuaAppListActivity.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
@@ -330,6 +331,15 @@ void ActivityManager::goToApps() {
   auto activity = makeUniqueNoThrow<LuaAppListActivity>(renderer, mappedInput);
   if (!activity) {
     LOG_ERR("ACT", "OOM: app list activity");
+    return;
+  }
+  replaceActivity(std::move(activity));
+}
+
+void ActivityManager::goToGetApps() {
+  auto activity = makeUniqueNoThrow<GetAppsActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: Get Apps activity");
     return;
   }
   replaceActivity(std::move(activity));
