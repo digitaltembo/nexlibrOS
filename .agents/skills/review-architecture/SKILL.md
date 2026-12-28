@@ -1,6 +1,6 @@
 ---
 name: review-architecture
-description: "Read-only architecture audit of the current logical diff at firmware handoff: assess its long-term shape."
+description: "Read-only architecture audit of the current logical diff: assess its long-term shape. Run only when the developer asks for or agrees to a review."
 ---
 
 # Architecture review

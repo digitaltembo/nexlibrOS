@@ -1,17 +1,13 @@
 ## Development Environment Awareness
 
-### Platform Detection
-
-Use the session's `uname -s`: `MINGW64_NT-*` is Windows Git Bash,
-`Linux` is Linux/WSL, and `Darwin` is macOS. Select host-compatible commands.
-Formatting follows the [wrapper rule](testing-debugging.md#code-quality).
-
 ### Build in an existing environment
 
+Development happens on macOS. If `pio` is not on `PATH`, use
+`~/.platformio/penv/bin/pio`.
+
 Use installed tools/packages and preserve local configuration/build caches.
-Run the selected build directly. Install, upgrade, re-pin, or re-download tools
-only for requested setup or a concrete missing/incompatible dependency.
-Diagnose that failure first and repair only the affected component.
+If a tool is missing or incompatible, diagnose it and tell the developer what to
+install; do not install or upgrade software unless asked.
 
 [Getting-started setup](../../docs/contributing/getting-started.md#first-time-toolchain-setup)
 is for first-time setup or an identified environment failure, not routine builds.

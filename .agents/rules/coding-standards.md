@@ -30,7 +30,7 @@ Trace callers and existing helpers before adding interfaces or callbacks.
 Reuse `ButtonNavigator` / `UiAppHost` when appropriate; a new abstraction must
 own a real contract or hide a demonstrated implementation choice.
 
-### ESP32-C3 Platform Pitfalls
+### ESP32 Platform Pitfalls
 
 #### `std::string_view` and Null Termination
 
@@ -55,7 +55,7 @@ with `portYIELD_FROM_ISR()`; task-to-task state uses mutexes.
 A single-writer ISR flag follows the existing `volatile`/critical-section protocol,
 using `portENTER_CRITICAL_ISR()` on the ISR side.
 
-#### RISC-V Alignment
+#### Unaligned Access
 
 Use `memcpy` for wider reads from potentially unaligned byte buffers instead
 of dereferencing cast pointers. This applies to cache deserialization and

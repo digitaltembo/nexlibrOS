@@ -3,20 +3,24 @@
 ### Build Commands
 
 Use the [existing environment](environment.md#build-in-an-existing-environment).
-Run the selected `pio run -e <environment>` target; `pio run` selects `default`.
+Build with `pio run -e x4pro`. Always pass `-e`: a bare `pio run` builds `default`,
+which is the C3 X3/X4 firmware, not the X4 Pro.
 Host suites use `pio run -t unit-tests` or their existing CMake/CTest commands.
+
+Also build `default` when a change touches memory use, the HAL, build
+configuration, the SDK pin, or code gated on PSRAM or touch, and before a release.
+Build another board only when the change is specific to it. If a secondary board
+breaks, report it; fix it when the fix is small, otherwise ask.
+
+`scripts/emu_x4pro.sh` runs the `x4pro` build in the esp32sim emulator; run it
+without arguments for usage. Use it to check UI changes when it is set up, but do
+not report an emulator result as a device result.
 
 ### Compact build output
 
-The main agent records full build output in a task-specific log, preserving the
-process exit status. Report target, outcome, and log path; read bounded error
-context on failure. Full compiler output stays in the log unless needed to
-diagnose an error.
-
-For an active build, use waits of 10-30 seconds rather than repeated one-second
-polls. Inspect a short progress/error excerpt when needed and the final result
-on completion. Keep user updates within 60 seconds. A sandbox/cache-lock failure
-is an environment issue, not a completed firmware build.
+Send full build output to a log file and preserve the exit status. Report the
+target and outcome; on failure, read only the relevant part of the log. A
+sandbox/cache-lock failure is an environment issue, not a completed build.
 
 ### Code Quality
 
@@ -25,9 +29,8 @@ never invoke or probe raw `clang-format`. Run `pio check` when relevant.
 
 ### Testing and Verification Workflow
 
-[firmware-handoff](../skills/firmware-handoff/SKILL.md) owns firmware review rounds,
-final build ordering, and human acceptance. The main agent owns tests, builds,
-and diagnostic code. Reviewers inspect source and recorded results only.
+[firmware-handoff](../skills/firmware-handoff/SKILL.md) covers the final checks and
+summary for firmware changes, including optional reviews.
 
 Run the smallest meaningful regression checks for the changed contract. Reuse
 green results until a change or failure invalidates them. Test-only, diagnostic,
@@ -35,14 +38,16 @@ documentation, and host-only changes use relevant lighter checks unless they
 alter firmware output/build. Check ignored outputs before staging, using the
 [generated-file rules](generated-files-cache.md#files-generated-by-build-scripts).
 
-Human device checks cover changed behavior, relevant orientations/remapping,
-and resource/cache effects. Changed input, display, or layout paths cover all
-four orientations: portrait, inverted, landscape CW, and landscape CCW.
-C3 baseline target: more than 50 KB free and no leaks;
-measure internal/PSRAM heaps and largest blocks separately across relevant repeated
-book, dictionary, font, or WiFi transitions. Free bytes alone do not prove an
-allocation will fit. For layout changes, back up progress and verify affected
-cache regeneration, including TXT/Markdown and partial-build resume when relevant.
+Suggested device checks are for the X4 Pro. Keep them short: the changed behavior
+by touch, then the Home key and page buttons if affected. Check portrait first;
+add the other orientations only when the change affects orientation-dependent
+layout or input.
+
+For memory-heavy changes, measure internal and PSRAM heaps and largest blocks
+separately across repeated book, dictionary, font, or WiFi transitions. Free bytes
+alone do not prove an allocation will fit. On the C3, aim for more than 50 KB free.
+For layout changes, back up progress and verify affected cache regeneration,
+including TXT/Markdown and partial-build resume when relevant.
 
 ### Debugging Crashes
 
@@ -64,8 +69,9 @@ Use serial traces to establish the failure path before changing resources.
 
 Inspect current matrices under `.github/workflows/` before claiming board
 coverage. Preserve pinned core/packages and patches. Release/RC board-specific
-asset naming must agree with OTA discovery. Fix existing CI failures affecting
-the change before handoff.
+asset naming must agree with OTA discovery. `ci.yml` runs only for pull requests and
+pushes to `master`, so commits on `main` are not checked by CI: local checks are the
+only gate before a release.
 
 ### Serial Monitor Options
 

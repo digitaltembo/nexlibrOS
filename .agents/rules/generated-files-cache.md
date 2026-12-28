@@ -26,14 +26,12 @@ Add new keys to `english.yaml`, then regenerate:
 python3 scripts/gen_i18n.py lib/I18n/translations lib/I18n/
 ```
 
-English is the reference/fallback; other translations are not required for handoff.
-Language files require `_language_name`, `_language_code`, `_order`, `_bcp47`,
-and string keys. `_bcp47` orders language enums/menus: English first, then tags
-alphabetically. `_order` is still required and unique, but does not order the menu.
-Saved preferences use `_language_code`, not enum ordinals.
-
-`custom_i18n_builtin_langs` / `--builtin-langs` may filter built-ins; English
-remains included. Consult [i18n.md](../../docs/i18n.md) for metadata/build semantics.
+Only English is maintained. Missing keys in other languages fall back to English.
+Do not add, translate, or tidy other language files, and do not delete them:
+leaving them as upstream wrote them keeps merges simple. When an English string
+changes meaning, use a new key so an old translation does not show the wrong text.
+Consult [i18n.md](../../docs/i18n.md) only when changing language metadata or the
+generator.
 
 ### Font generation
 

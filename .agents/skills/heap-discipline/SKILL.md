@@ -1,6 +1,6 @@
 ---
 name: heap-discipline
-description: ESP32-C3 allocation discipline. Use when changing allocation size/failure handling, buffer or cache lifetime, or hot-path container growth.
+description: ESP32 allocation discipline for internal RAM and PSRAM. Use when changing allocation size/failure handling, buffer or cache lifetime, or hot-path container growth.
 ---
 
 # Heap Discipline
@@ -31,8 +31,12 @@ Reuse existing buffers before adding storage. Full-screen work follows
 SD/vector arenas follow [font-cache ownership](../../rules/ui-activities.md#runtime-fonts-and-cache-ownership).
 Preserve `HalMemory::allocatePsram()`'s no-internal-RAM-fallback contract.
 
-For each new allocation, state worst-case bytes, peak coexistence, lifetime,
-placement, and why stack/static/reuse cannot meet the requirement. Verify failure
+On the X4 Pro, prefer PSRAM for large buffers that are not latency-critical or used
+while the flash cache is disabled. Boards without PSRAM need a smaller fallback or
+the feature gated off.
+
+For each significant new allocation, know the worst-case bytes, peak coexistence,
+lifetime, and placement, and mention them when they affect the design. Verify failure
 propagation and cleanup, including retained parent activities and cache arenas.
 
 **Done when:** every allocation has a bounded budget and owner, checked failure

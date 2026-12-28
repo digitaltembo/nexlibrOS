@@ -1,42 +1,30 @@
-# CrossPoint Reader agent instructions
+# nexlibrOS agent instructions
 
-The root `AGENTS.md` is the always-loaded policy and router. Detailed repository facts live in `rules/`; reusable procedures and review axes live in `skills/`.
+The root `AGENTS.md` is the always-loaded policy and router. Detailed repository
+facts live in `rules/`; reusable procedures and review axes live in `skills/`.
+`CLAUDE.md` links to the root guide.
 
-Inspect the relevant code and current behavior first. Use the root routing table
-to find guidance for changed decisions, then read only the relevant sections.
-Skill descriptions identify procedures, not an obligation to load every keyword
-match. Reuse instructions already in context. Firmware handoff is the only fixed
-multi-skill bundle; load it after implementation and main-agent self-review.
-Read-only inquiries and reviewers do not run implementation handoff.
+These files started as CrossPoint Reader's and are now maintained by this fork.
+When upstream changes them, port useful technical facts and keep the fork's policy.
 
-`CLAUDE.md` links to the root guide. Each skill lives in a directory containing
-`SKILL.md`, with a matching frontmatter `name`. Descriptions identify when an
-agent should load a skill; contributors can also name it explicitly. Skills
-provide decision procedures and self-review checklists; those checklists also
-serve as review rubrics. Keep them short, anchor them on durable API/type/file
-names, and avoid line-number references that drift. Edit the skill at its new
-home rather than restoring `.skills/` or duplicating the root policy.
+Each skill lives in a directory containing `SKILL.md`, with a matching
+frontmatter `name`. Descriptions identify when to load a skill; a keyword match
+alone does not require it. Keep skills short, anchor them on durable API/type/file
+names, avoid line-number references that drift, and do not duplicate the root policy.
 
 ## Rules
 
-- `environment.md`: host detection, PlatformIO, and local configuration
+- `environment.md`: PlatformIO and local configuration
 - `hardware-resources.md`: target hardware and resource protocol
 - `architecture-hal.md`: build flags, repository structure, and HAL boundaries
 - `coding-standards.md`: C/C++ conventions and platform pitfalls
-- `ui-activities.md`: orientation, input, UI, activities, tasks, and fonts
-- `testing-debugging.md`: build, formatting, CI, serial, crash, and verification procedures
-- `git-workflow.md`: repository context, branches, commits, and publication controls
-- `generated-files-cache.md`: generated sources, i18n, local artifacts, and cache formats
+- `ui-activities.md`: touch, input, orientation, UI, activities, tasks, and fonts
+- `testing-debugging.md`: build, formatting, emulator, CI, serial, crash, and verification procedures
+- `git-workflow.md`: commits, upstream changes, versions, and releases
+- `generated-files-cache.md`: generated sources, strings, local artifacts, and cache formats
 
-## Mandatory firmware review
+## Optional reviews
 
-`firmware-handoff` dispatches four independent read-only axes:
-
-- `review-correctness`
-- `review-architecture`
-- `review-embedded`
-- `review-i18n-docs`
-
-The [handoff skill](skills/firmware-handoff/SKILL.md) owns the workflow and
-completion criteria. Each reviewer task carries the inspection-only scope;
-the main agent owns test execution, builds, and diagnostic code.
+The `review-*` skills are read-only review axes. They run only when the developer
+asks for them or accepts an offer; see
+[firmware-handoff](skills/firmware-handoff/SKILL.md).

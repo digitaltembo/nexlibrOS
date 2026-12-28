@@ -1,5 +1,19 @@
 ## UI and Orientation Guidelines
 
+### Touch first
+
+Design each screen for touch on the X4 Pro, then make its page buttons and Home
+key work sensibly.
+
+- Every action needs a touch path. The X4 Pro has no physical Back or Confirm
+  button, so an action reachable only through them is unreachable.
+- Make targets large enough for a finger, and do not hide a primary action behind
+  a long press or swipe alone.
+- Each E-Ink refresh is slow and visible. Prefer one clear change per tap over
+  hover, drag, or animated feedback.
+- Shared hosts already route buttons as well as touch, so button-only boards
+  mostly work without extra code. Do not design around button hints or remapping.
+
 ### Orientation-Aware Logic
 
 Use `renderer.getScreenWidth()`, `getScreenHeight()`, and
@@ -69,18 +83,18 @@ consume that release frame. Keep independent touch usable.
 
 ### Input verification matrix
 
-The main agent runs applicable host checks; give the human device steps with
-button remapping and relevant orientations. Verify these changed paths:
+Check only the rows a change affects, touch first. Cover remapping when button
+mapping itself changes.
 
 | Scenario | Expected result |
 | --- | --- |
+| Touch | Taps, long presses, and swipes act once, and physical-button guards do not block them |
 | Press opens child/popup | Inherited hold/release causes no unintended action |
 | Release opens child/popup | New owner waits for a new gesture |
 | Child closes on press | Parent ignores that gesture's release |
 | Long press | One long action; no short release action |
 | Held navigation | Intended repeats; no extra release action |
 | Remapping/orientation | Gesture reaches the intended logical action |
-| Touch | Physical-button guards leave independent touch usable |
 
 ### Activity Lifecycle and Memory Management
 

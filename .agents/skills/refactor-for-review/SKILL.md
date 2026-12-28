@@ -5,14 +5,15 @@ description: Keep structural changes reviewable. Use when restructuring code, ex
 
 # Refactor for Review
 
-This is a multi-contributor, AI-assisted codebase, and the dominant failure mode
-is the sprawl diff: a one-line intent that touches thirty files. The goal is a
-change a reviewer can verify in one sitting. Cleaner structure that makes the
-next change easier is the win, not lines added.
+The failure mode to avoid is the sprawl diff: a one-line intent that touches
+thirty files. The goal is a change the developer can check in one sitting. A
+narrow diff also matters here because broad edits to upstream code turn into
+conflicts at the next upstream merge, so weigh cleanup of upstream files against
+that cost.
 
 ## One concern per change
 
-- A commit/PR does one thing. A bug fix is not also a rename is not also a
+- A commit does one thing. A bug fix is not also a rename is not also a
   reformat. If you spot an unrelated improvement mid-change, leave it or capture
   it separately; do not fold it in.
 - When the working tree contains multiple concerns, keep unrelated user work
@@ -36,8 +37,8 @@ next change easier is the win, not lines added.
   abstraction. Three-plus copies, or a block that needs a name to be understood:
   extract. Two similar lines: leave them.
 - No "while I'm here" scope creep. A signature or type change that ripples to
-  many call sites is its own PR: map every caller first, update them in one
-  topological pass, and land it separately, not as a rider on a feature.
+  many call sites is its own commit: map every caller first, update them in one
+  pass, and keep it separate from the feature.
 - Match the surrounding code: comment density, naming, idiom. The diff should
   read like the file, not like a different author.
 
@@ -70,5 +71,5 @@ Apply the [comment rules](../../rules/coding-standards.md#comment-style).
       speculative abstraction.
 - [ ] The fix accounts for affected callers; simplicity preserves the required
       failure handling and behavior, with relevant regression checks.
-- [ ] Added or changed comments are short and useful without the diff or PR history.
+- [ ] Added or changed comments are short and useful without the diff or history.
 - [ ] A reviewer can understand the diff without running it.

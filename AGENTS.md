@@ -1,6 +1,14 @@
-# CrossPoint Reader agent guide
+# nexlibrOS agent guide
 
-CrossPoint Reader is open-source e-reader firmware for Xteink and other FreeInk-supported devices. Its mission is a lightweight, high-performance reading experience focused on EPUB rendering. The X3/X4's ESP32-C3 remains the resource baseline: roughly 380 KB usable RAM, no PSRAM, and a single framebuffer sized for the selected panel. Other board profiles have different CPUs, display sizes, input, and memory capabilities; check the selected profile before assuming them.
+nexlibrOS is a personal fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader), e-reader firmware built on the FreeInk SDK. One developer maintains it, mostly directly on `main`, and pulls in batches of upstream changes from time to time. Much of the code and many docs still say CrossPoint.
+
+## Priorities
+
+- **X4 Pro first.** Design, build, and test for the Xteink X4 Pro (`pio run -e x4pro`): ESP32-S3, 8 MB PSRAM, 800x480 panel, touch, frontlight. When boards need different things, the X4 Pro wins.
+- **Touch first.** Design interactions for touch, then the X4 Pro's Home key and its two page buttons. It has no physical Back or Confirm button, so every action must be reachable by touch.
+- **Other boards are best effort.** Keep them compiling and avoid needless breakage, for example by gating on capabilities. Do not hold back or complicate an X4 Pro feature for them; say what they lose.
+- **English UI only.** Add strings to `english.yaml`. Leave the other translation files alone.
+- **Reading comes first, but apps are welcome.** The developer decides what is in scope. `SCOPE.md`, `ROADMAP.md`, `GOVERNANCE.md`, and the PR/issue templates are upstream's and do not limit this fork.
 
 ## FreeInk SDK
 
@@ -14,13 +22,13 @@ for, not silently treated as the pinned firmware dependency.
 
 ## Start here
 
-At session start, run `uname -s`, `git branch --show-current`, `git remote -v`, and `git status --short`. Integration work targets `develop`.
+Before editing, check `git status --short` so unrelated work in the tree stays intact.
 
-Act as a senior embedded C++ engineer. Base claims on repository evidence: cite the paths and line numbers that justify a proposed change. Explain the mechanism behind performance or memory claims and justify every new heap allocation. For every fix, tell the human how to verify it.
+Act as a senior embedded C++ engineer. Base claims on repository evidence. Explain the mechanism behind performance or memory claims, and account for significant new heap allocations. For every fix, say how to verify it.
 
-First inspect the relevant code and current behavior to establish whether a change is needed. Before adding an API, setting, task, persistent state, driver change, or scheduling dependency, tie it to the human requirement and check existing mechanisms. Identify unexplained scope inherited from a stash or branch.
+First inspect the relevant code and current behavior to establish whether a change is needed. Before adding an API, setting, task, persistent state, driver change, or scheduling dependency, tie it to the request and check existing mechanisms.
 
-Use the table to find guidance for the decisions being changed. Read relevant sections, not every file associated with a touched subsystem. Load implementation skills when implementation is needed and `firmware-handoff` at final handoff. Reuse guidance already in context unless it changed or a concrete question requires another read.
+Use the table to find guidance for the decisions being changed. Read relevant sections, not every file associated with a touched subsystem. Reuse guidance already in context.
 
 | Decision being changed | Relevant guidance |
 | --- | --- |
@@ -37,35 +45,35 @@ Use the table to find guidance for the decisions being changed. Read relevant se
 | Plugin, service, web endpoint, or protected-book contracts | [service contracts](.agents/rules/architecture-hal.md#service-and-plugin-contracts) and the linked contract that applies |
 | Builds, formatting, or verification | [testing workflow](.agents/rules/testing-debugging.md#testing-and-verification-workflow) and [compact build output](.agents/rules/testing-debugging.md#compact-build-output) |
 | Crashes, CI, or serial measurements | [crash diagnosis](.agents/rules/testing-debugging.md#debugging-crashes) or the matching CI/serial section |
-| Branch creation, merges, commits, or publication | [git-workflow.md](.agents/rules/git-workflow.md) |
-| User-facing strings or language metadata | [translation workflow](.agents/rules/generated-files-cache.md#translation-workflow) |
+| Commits, upstream changes, version bumps, or releases | [git-workflow.md](.agents/rules/git-workflow.md) |
+| User-facing strings | [translation workflow](.agents/rules/generated-files-cache.md#translation-workflow) |
 | Generated HTML/i18n or font assets | [generated sources](.agents/rules/generated-files-cache.md#files-generated-by-build-scripts) or [font generation](.agents/rules/generated-files-cache.md#font-generation) |
 | Cache formats, layout persistence, or invalidation | [versioning](.agents/rules/generated-files-cache.md#cache-file-format-versioning) and [invalidation](.agents/rules/generated-files-cache.md#cache-invalidation-rules) |
-| New features, activities, settings, libraries, or dependencies | `SCOPE.md` and the `scope-discipline` skill |
+| New features, activities, settings, libraries, or dependencies | the `scope-discipline` skill |
 | Restructuring, extraction, or separating unrelated cleanup | the `refactor-for-review` skill |
 
 Repository-local skills live under `.agents/skills/`. Their descriptions identify specific procedures to use when needed; a keyword match alone does not require loading a skill.
 
-## Human ownership
+## Maintainability
 
-A PR is a long-term maintenance commitment. Working code is not enough: prefer the simplest design that meets the real requirement, fits `SCOPE.md`, and can be understood and maintained by its human owner.
+Prefer the simplest design that meets the real requirement. When a feature has a
+notable long-term cost, such as a new dependency, persistent format, background
+task, or an edit that will conflict with upstream merges, say so briefly and
+suggest a cheaper option if there is one. This is information for the developer,
+not something they must formally accept.
 
-Fully autonomous end-to-end agents are forbidden. Review subagents inspect code,
-diffs, history, and recorded checks only. The main agent owns verification:
-reviewers may not write files (including temporary diagnostics), run tests/builds,
-commit, publish, deploy, or flash.
+Use plain English in docs. Keep code comments short and useful to a later reader;
+follow the [comment rules](.agents/rules/coding-standards.md#comment-style).
 
-The human must write PR descriptions; agents may give concise factual notes and test
-results, never ready-to-paste PR prose. Creating/amending local commits requires
-explicit human approval. Push only on an explicit human instruction to push;
-edit/commit approval does not authorize it. Never open or close a PR.
+## Finishing a change
 
-Repository-facing prose: use plain English for non-native readers and standard
-technical terms when clearest. Code comments must be short and useful after merge; follow the
-[comment rules](.agents/rules/coding-standards.md#comment-style).
+For firmware or build changes, follow [firmware-handoff](.agents/skills/firmware-handoff/SKILL.md):
+review your own diff, run relevant checks, build `x4pro`, and summarize. Other
+changes need only the checks that apply to them.
 
-## Mandatory firmware handoff
+**Never start review subagents on your own.** For a substantial or risky change,
+ask whether the developer wants reviews and wait for a yes. Reviews are optional
+and never block finishing or committing.
 
-For every logical change that can affect shipped firmware or its build—including C/C++, build configuration, partitions, code-generation sources, translations, and release scripts—the main agent must complete [firmware-handoff](.agents/skills/firmware-handoff/SKILL.md) before declaring the work ready or making an approved local commit. That skill owns the required checks, four independent reviews, bounded follow-up, and explicit human acceptance of behavior, architecture, and maintenance ownership.
-
-Read-only inquiries, audits, and reviewers do not run implementation handoff. Pure tests, diagnostics, documentation, and host-only Python scripts use a lighter review unless they alter firmware output or its build. Hardware testing remains the human's responsibility and is required before a PR is opened.
+Commit, push, tag, publish a release, or open a PR only when asked. Each needs
+its own request, though one message can ask for several.

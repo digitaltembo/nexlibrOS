@@ -1,40 +1,52 @@
-## Git Workflow and Repository Awareness
+## Git Workflow
 
-### Repository Detection Protocol
+### Repository and branches
 
-Use the session's branch, remote, and status checks; inspect their roles rather
-than assuming `origin` is a fork or that an `upstream` remote exists.
+- `origin` is this fork; `upstream` is CrossPoint Reader. Never push to `upstream`.
+- Work on the current branch, normally `main`. Create a branch only when asked,
+  or suggest one for risky work such as a large upstream merge. Name it
+  `<type>/<short-description>`.
+- Use `main` as the comparison base. `develop` is an older line on `origin`, and
+  upstream's integration branch on `upstream`.
 
-### Git Operation Rules
+### Commits
 
-- Integration and PR comparisons target `develop`, not `master` or remote HEAD.
-- Authorization follows [human ownership](../../AGENTS.md#human-ownership).
-  Before an explicitly requested push, recheck remotes and use the destination
-  specified by the human. Otherwise prefer the personal-fork remote (`fork`
-  when present); verify its URL rather than assuming a name establishes its role.
-  Ask if the destination is unclear.
+- Commit only when asked. Stage only the files or hunks for that change, and
+  leave unrelated work in the tree alone.
+- Prefer `<type>: <short summary>`, with type `feat`, `fix`, `refactor`, `docs`,
+  `test`, `chore`, or `perf`. Add a body when the reason is not obvious.
+- Do not commit failed builds or ignored outputs. Hardware testing and reviews
+  are not required before a commit; say what was not tested.
 - No assistant co-author or generated-by trailers.
-- When adapting/superseding another person's PR, verify the original human
-  author and credit them with `Co-Authored-By`; skip bot authors.
 
-### Branch Naming Convention
+### Pulling in upstream changes
 
-Use `<type>/<short-description>`, where type is `feat`, `fix`, `refactor`,
-`docs`, `test`, `chore`, or `perf`, matching PR title prefixes.
+- Cherry-pick with `git cherry-pick -x` to keep the original author and source
+  commit. When the change was adapted, add an "Adapted to this fork:" note saying
+  what was changed or left out.
+- Keep fork behavior when resolving conflicts, and call out upstream changes that
+  would alter it. Look for features this fork has removed or replaced.
+- Check that cache and section versions do not collide with upstream's; see
+  [versioning](generated-files-cache.md#cache-file-format-versioning).
+- If upstream needs a newer FreeInk SDK, update the submodule pin as its own commit.
+- `AGENTS.md` and `.agents/` are maintained by this fork. Keep the fork's version
+  and port only useful technical facts. Do not restore upstream's review, scope,
+  or contribution policy.
+- After a batch, run the host tests and build `x4pro` and `default`. When the
+  upstream release base changes, update `upstream_version` in `platformio.ini`.
 
-### Commit Message Format
+### Versions and releases
 
-Use `<type>: <short summary>` (summary at most 50 characters), with an optional
-body containing relevant facts and verification. Types match branch prefixes.
+- The fork's version is `version` under `[crosspoint]` in `platformio.ini`. Bump
+  it in its own commit, only when asked.
+- Publishing a GitHub release starts `.github/workflows/release.yml`. The tag must
+  be `v<version>`, or `v<version>rc` for a prerelease.
+- The release workflow builds every board in its matrix, and a full release also
+  deploys the website. Before one, build `x4pro-gh_release` and `default`, and
+  remind the developer of anything not tested on the device.
 
-### When to Commit
+### Sending changes upstream
 
-A local commit requires explicit human approval, completed requested work,
-relevant passing checks, and [firmware-handoff](../skills/firmware-handoff/SKILL.md)
-for firmware/build changes. A pure refactor preserves behavior. Do not commit
-experiments, failed builds, build warnings, or ignored outputs; inspect status
-and `.gitignore` before staging. Exclude unrelated user work. Ask if commit
-authorization is unclear.
-
-Hardware testing is required before a PR, not before an approved local commit.
-The human owns hardware results and PR prose/publication.
+Only when asked. Start from `upstream/develop`, leave out fork-specific code, and
+follow upstream's own contribution rules, including its scope and its rule that a
+human writes the PR description.

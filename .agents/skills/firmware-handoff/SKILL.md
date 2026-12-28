@@ -1,108 +1,65 @@
 ---
 name: firmware-handoff
-description: Final checks and human handoff for completed firmware/build changes. Use after implementation and self-review; excludes read-only audits and reviewer tasks.
+description: Final checks and summary for completed firmware/build changes, with optional reviews that run only if the developer agrees. Use after implementation; excludes read-only audits and reviewer tasks.
 ---
 
 # Firmware handoff
 
-Run after implementation and main-agent self-review, before calling a firmware
-change ready or making an approved local commit. The main agent owns the result;
-reviewer output is evidence, not authority. This workflow has at most two review
-rounds per logical change, even when slot limits require dispatching in batches.
+Run once per logical change, scaled to its size. A small fix needs a short
+self-review, a build, and a few sentences.
 
-## 1. Prepare the review candidate
+## 1. Self-review and checks
 
-Record the human requirement, comparison base, changed files, and current diff,
-including uncommitted work and any SDK changes. Account for every hunk and
-identify unrelated user work. Finish self-review, relevant tests, and
-`./bin/clang-format-fix -g` before dispatch. Build early only when needed to
-resolve a concrete compilation or build-configuration question; the required
-final build belongs after review fixes.
+Read the whole diff, including any SDK changes. Confirm that it meets the
+request and that unrelated work in the tree is untouched. Check error paths,
+resource lifetimes, touch behavior, and English strings where they changed.
+Update `USER_GUIDE.md` when users would notice the change.
 
-**Done when:** the candidate meets the requirement, every hunk is accounted for,
-and checks run or unavailable checks with their reasons are recorded.
+Then follow the [testing rule](../../rules/testing-debugging.md): format, run
+the affected host tests, and build `x4pro` after the last firmware or build
+edit. That rule says when to build another board. Do not repeat a check that is
+still valid. Report a check that could not run as not run, never as a pass.
 
-## 2. Dispatch the initial reviews
+## 2. Offer reviews when they are worth it
 
-Launch a separate independent read-only subagent for each axis, reserving a slot
-for the main agent. Never substitute the main agent for a reviewer:
+Never start reviewers without a yes from the developer for this change. A
+request to implement, finish, or commit is not a yes.
 
-- [review-correctness](../review-correctness/SKILL.md)
-- [review-architecture](../review-architecture/SKILL.md)
-- [review-embedded](../review-embedded/SKILL.md)
-- [review-i18n-docs](../review-i18n-docs/SKILL.md)
+Offer reviews for substantial or risky changes: persistent formats, concurrency,
+memory-heavy paths, storage, sleep/power, OTA, or large diffs. For small changes,
+skip the question. When offering, name the axes that fit and recommend whether
+to run them:
 
-Use fresh reviewer contexts where supported. Give each a compact packet: human
-requirement and constraints, repository path, comparison base, pinned diff and
-revision, review axis, and main-agent check results/log paths. Supply necessary
-human discussion without the main agent's analysis or verdict. Include this
-scope in every reviewer task:
-"Inspect code, diffs, history, and recorded checks only. No file writes, tests,
-builds, or new diagnostics; request needed checks from the main agent."
-Reviewers read relevant rule sections and do not run handoff or publish.
+- [review-correctness](../review-correctness/SKILL.md): regressions and failure paths
+- [review-architecture](../review-architecture/SKILL.md): long-term shape
+- [review-embedded](../review-embedded/SKILL.md): memory, timing, and hardware
+- [review-i18n-docs](../review-i18n-docs/SKILL.md): English strings and user docs
 
-Keep the candidate unchanged while reviews run. Collect all four results before
-editing. A reviewer with no applicable changes may return a short explanation.
+Put the question at the end of the summary, so the work is complete if the
+answer is no.
 
-**Done when:** all four initial results are recorded against the same candidate.
+If the developer agrees, run only the chosen axes, each in a separate read-only
+subagent. Give each the request, comparison base, diff, and check results, with
+this scope: "Inspect code, diffs, history, and recorded checks only. No file
+writes, tests, builds, or new diagnostics; request needed checks from the main
+agent." Leave the code unchanged while they run.
 
-## 3. Resolve findings as one batch
+Verify each finding against reachable code before acting on it. Fix confirmed
+problems within the request, rerun affected checks, and list what you rejected
+or deferred. Ask again before another round.
 
-Collapse duplicates by root cause and verify findings against reachable code.
-Explain rejected findings and keep unresolved disagreements visible. Decide
-which advisory cleanups belong to the requirement; defer unrelated improvements.
-Apply all accepted fixes together, then verify the whole diff yourself.
+## 3. Summarize
 
-Allow one targeted follow-up round only when fixes invalidate a review's
-conclusions about behavior, ownership, resource costs, interfaces, persistent
-formats, build compatibility, or user-facing information. Reuse the original
-reviewers, giving them the diff since their reviewed candidate and the findings
-to verify. Mechanical corrections, formatting, and comment-only changes receive
-main-agent verification unless they change a substantive contract. Record which
-final changes each review covers.
+In plain English, cover what applies:
 
-After this second round, fix verified problems and run affected checks. If a
-substantive concern or independently unreviewed material change remains, report
-it and leave handoff incomplete rather than starting an automatic third round.
+- what changed, and where;
+- which checks ran, their results, and what was not checked;
+- remaining risks, known costs to other boards, and notable long-term
+  maintenance cost;
+- short X4 Pro steps for anything only the device can confirm. Never claim
+  hardware verification yourself.
 
-**Done when:** no verified finding remains unaddressed and independent reviews
-cover the final substantive changes within the two-round limit.
+No formal acceptance of the design is needed. Ask a question only when a real
+decision is open.
 
-## 4. Complete final checks
-
-Run formatting and any affected tests not already green for the final change.
-Build each relevant firmware target once after the final substantive firmware or
-build edit, including configuration, code-generation sources, and translations.
-Follow the [testing rule](../../rules/testing-debugging.md). Preserve green
-results after formatting, comments, or documentation alone; repeat a check only
-when a change or failure invalidates it. Record commands, outcomes, and concrete
-reasons for unavailable checks; an unavailable check is not a pass.
-
-**Done when:** relevant tests, formatting, and final firmware builds have passed,
-or missing verification is explicitly reported and handoff remains incomplete.
-
-## 5. Hand off the actual design
-
-Explain old and new behavior, state/resource ownership, affected files, the
-important tradeoff, checks, and remaining risks in plain English. Point to the
-diff. Ask the human to accept the specific behavior and design tradeoff just
-explained, including responsibility for maintaining it. Name the relevant choice:
-for example, bounded temporary storage and a fallback when allocation fails.
-For a straightforward fix, ask whether the new behavior and its state ownership
-match their intent; do not invent a tradeoff. A generic understanding/ownership
-question does not complete handoff. Prescribe no confirmation phrase. Recognize
-explicit acceptance already given for this logical change; record it once and
-reopen only after a material design change. Continuation or commit approval alone
-does not establish understanding and ownership.
-
-Give applicable hardware steps with expected results and likely failure signs,
-including orientations, resources, and caches when affected. Hardware testing is
-the human's responsibility and must happen before a PR is opened. Never claim
-hardware verification yourself. Publication follows the root guide's human
-ownership policy and the [Git rule](../../rules/git-workflow.md).
-
-**Done when:** checks and independent reviews cover the final change, no verified
-finding remains, and explicit human acceptance covers the described behavior,
-architecture, and maintenance responsibility. The hardware test plan is provided.
-If the human rejects the architecture, ask what must change and revise before
-calling it ready.
+**Done when:** checks have passed or gaps are reported, and the summary is given.
