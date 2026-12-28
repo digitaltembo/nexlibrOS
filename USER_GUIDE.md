@@ -246,6 +246,8 @@ The File Transfer screen allows you to upload and manage files on the device. Wh
 
 **Cloud Libraries** opens the OPDS browser, which lets you browse, search, and download from the servers configured in **[OPDS Servers](#368-opds-servers-multiple-libraries)**. When a catalog offers several EPUB downloads for one book, nexlibrOS picks an `.x4.epub` or `.x3.epub` file (an EPUB optimized for these devices, such as one made with the Calibre plugin) over a plain `.epub`.
 
+If you keep a server in sync, **Get New Books** appears at the top of the server list. It checks those servers and lists the books that are not on the reader yet, all checked. Uncheck any you don't want and tap **Download**, or tap **Skip All**. Books you download or skip are remembered and not offered again; a download that fails or is cancelled is offered next time. Going back without choosing changes nothing. To get a skipped book later, open its server and download it from there. Loans, purchases, and LCP-protected books are left out.
+
 **Get Apps** lists the [apps](#39-apps) on the nexlibrOS site and downloads the ones you tap over Wi-Fi.
 
 See the [web server docs](./docs/webserver.md) for more information on how to connect to the web server and upload files.
@@ -535,6 +537,8 @@ CrossPoint supports saving multiple OPDS servers and switching between them when
    - **OPDS Server URL**: Full catalog root URL (for Calibre Content Server, usually ends with `/opds`).
    
    - **Username / Password**: Optional credentials for authenticated servers.
+   
+   - **Keep in Sync**: Off by default. Choose **Server URL** or **Other URL...** to have **Get New Books** (in **Cloud Libraries**) check this server. The page must list books, not only links to other pages; for example, use the URL of one tag or shelf. The pages that follow it are checked too.
 
 4. Use **Delete Server** inside a server entry to remove it.
 

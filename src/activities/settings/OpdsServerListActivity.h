@@ -9,7 +9,8 @@
  * Activity showing the list of configured OPDS servers.
  * Allows adding new servers and editing/deleting existing ones.
  * When pickerMode is true, selecting a server navigates to the OPDS browser
- * instead of opening the editor (used from the home screen).
+ * instead of opening the editor (used from File Transfer), and a server kept in
+ * sync adds a Get New Books row on top.
  */
 class OpdsServerListActivity final : public UiListActivity {
  public:
@@ -37,6 +38,8 @@ class OpdsServerListActivity final : public UiListActivity {
   // folder/format rows' live subtitle is refreshed in place by buildScreen().
   std::vector<freeink::ui::ListItem> rowItems_;
   void rebuildRowItems();
+  // Rows above the servers: 1 when Get New Books is shown, else 0.
+  int firstServerRow_ = 0;
 
   int getItemCount() const;
   void handleSelection();

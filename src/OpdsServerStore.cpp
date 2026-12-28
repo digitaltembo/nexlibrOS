@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "util/UrlUtils.h"
+
 void OpdsServerStore::toJson(JsonDocument& doc) const {
   JsonArray arr = doc["servers"].to<JsonArray>();
   for (const auto& server : servers) {
@@ -14,6 +16,8 @@ void OpdsServerStore::toJson(JsonDocument& doc) const {
     obj["url"] = server.url;
     obj["username"] = server.username;
     obj["password_obf"] = obfuscation::obfuscateToBase64(server.password);
+    obj["keep_in_sync"] = server.keepInSync;
+    obj["sync_url"] = server.syncUrl;
     JsonArray headers = obj["headers"].to<JsonArray>();
     for (const auto& header : server.customHeaders) {
       JsonObject headerObj = headers.add<JsonObject>();
@@ -38,6 +42,9 @@ bool OpdsServerStore::fromJson(JsonVariantConst doc) {
     server.url = obj["url"] | "";
     server.username = obj["username"] | "";
     server.password = extractPassword(obj, needsResave);
+
+    server.keepInSync = obj["keep_in_sync"] | false;
+    server.syncUrl = obj["sync_url"] | "";
 
     size_t headerIndex = 0;
     for (JsonObjectConst headerObj : obj["headers"].as<JsonArrayConst>()) {
@@ -96,6 +103,16 @@ const OpdsServer* OpdsServerStore::getServer(size_t index) const {
     return nullptr;
   }
   return &servers[index];
+}
+
+bool OpdsServerStore::hasSyncedServers() const {
+  return std::any_of(servers.begin(), servers.end(), [](const OpdsServer& server) { return server.keepInSync; });
+}
+
+std::string OpdsServer::syncFeedUrl() const {
+  if (syncUrl.empty()) return url.empty() ? std::string() : UrlUtils::buildUrl(url, "");
+  // A path is on this server; anything else is a whole URL, perhaps without its scheme.
+  return UrlUtils::buildUrl(url, syncUrl.front() == '/' ? syncUrl : UrlUtils::ensureProtocol(syncUrl));
 }
 
 std::vector<HttpDownloader::Header> OpdsServer::activeCustomHeaders() const {

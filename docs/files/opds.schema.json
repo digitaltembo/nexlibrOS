@@ -32,6 +32,14 @@
             "description": "Legacy plaintext password, read only when password_obf is absent or undecodable.",
             "type": "string",
             "deprecated": true
+          },
+          "keep_in_sync": {
+            "description": "Offer this server's new books under Get New Books. Missing means false.",
+            "type": "boolean"
+          },
+          "sync_url": {
+            "description": "Catalog page checked for new books: a whole URL, or a path on the server. Missing or empty means the server URL.",
+            "type": "string"
           }
         },
         "required": ["name", "url", "username", "password_obf"]

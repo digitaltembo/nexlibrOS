@@ -314,8 +314,9 @@ void ActivityManager::goToLibrary() {
 
 void ActivityManager::goToBrowser() {
   const auto& servers = OPDS_STORE.getServers();
-  // Skip the server picker when there's only one server configured
-  if (servers.size() == 1) {
+  // Skip the server picker when there's only one server configured, unless the
+  // picker has a Get New Books row to offer.
+  if (servers.size() == 1 && !OPDS_STORE.hasSyncedServers()) {
     replaceActivity(std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput, servers[0]));
   } else {
     replaceActivity(std::make_unique<OpdsServerListActivity>(renderer, mappedInput, true));

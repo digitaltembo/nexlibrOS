@@ -1535,13 +1535,20 @@ void CrossPointWebServer::handlePostSettings() {
 void CrossPointWebServer::handleGetOpdsServers() const {
   const auto& servers = OPDS_STORE.getServers();
 
+  // Room for one server with every field at the length limit of the device's keyboard
+  constexpr size_t outputSize = 1024;
+  auto output = makeUniqueNoThrow<char[]>(outputSize);
+  if (!output) {
+    LOG_ERR("WEB", "OOM: OPDS server list");
+    server->send(500, "text/plain", "Out of memory");
+    return;
+  }
+
   // Stream JSON array incrementally to avoid allocating the full response in memory
   server->setContentLength(CONTENT_LENGTH_UNKNOWN);
   server->send(200, "application/json", "");
   server->sendContent("[");
 
-  char output[512];
-  constexpr size_t outputSize = sizeof(output);
   JsonDocument doc;
 
   for (size_t i = 0; i < servers.size(); i++) {
@@ -1552,6 +1559,8 @@ void CrossPointWebServer::handleGetOpdsServers() const {
     doc["username"] = servers[i].username;
     // Never expose passwords over the API — only indicate whether one is set
     doc["hasPassword"] = !servers[i].password.empty();
+    doc["keepInSync"] = servers[i].keepInSync;
+    doc["syncUrl"] = servers[i].syncUrl;
     // Header values may hold secrets (e.g. an auth proxy token) — same treatment as passwords
     JsonArray headersArr = doc["headers"].to<JsonArray>();
     for (const auto& header : servers[i].customHeaders) {
@@ -1560,11 +1569,11 @@ void CrossPointWebServer::handleGetOpdsServers() const {
       h["hasValue"] = !header.value.empty();
     }
 
-    const size_t written = serializeJson(doc, output, outputSize);
+    const size_t written = serializeJson(doc, output.get(), outputSize);
     if (written >= outputSize) continue;
 
     if (i > 0) server->sendContent(",");
-    server->sendContent(output);
+    server->sendContent(output.get());
     yield();                          // Yield to allow WiFi and other tasks to process during a slow send
     resetTaskWatchdogIfSubscribed();  // Reset watchdog: each sendContent() is a blocking network write
   }
@@ -1592,6 +1601,8 @@ void CrossPointWebServer::handlePostOpdsServer() {
   opdsServer.name = doc["name"] | std::string("");
   opdsServer.url = doc["url"] | std::string("");
   opdsServer.username = doc["username"] | std::string("");
+  opdsServer.keepInSync = doc["keepInSync"] | false;
+  opdsServer.syncUrl = doc["syncUrl"] | std::string("");
 
   // The password field is optional in the JSON payload. When absent (vs. present but empty),
   // we preserve the existing password — the web UI omits it when the user hasn't changed it.
@@ -1626,6 +1637,9 @@ void CrossPointWebServer::handlePostOpdsServer() {
     // Preserve existing password if not explicitly provided
     if (!hasPasswordField && existing) password = existing->password;
     opdsServer.password = password;
+    // Older clients do not send the sync fields
+    if (existing && !doc["keepInSync"].is<bool>()) opdsServer.keepInSync = existing->keepInSync;
+    if (existing && !doc["syncUrl"].is<const char*>()) opdsServer.syncUrl = existing->syncUrl;
 
     for (size_t i = 0; i < OpdsServer::MAX_CUSTOM_HEADERS; i++) {
       if (hasHeadersField) {

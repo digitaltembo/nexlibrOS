@@ -4,6 +4,7 @@
 #include <HttpHeader.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <Memory.h>
 
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
@@ -14,10 +15,12 @@ namespace fui = freeink::ui;
 
 namespace {
 // Editable fields: Name, URL, Username, Password, Custom Header 1, Custom
-// Header 2. Existing servers also show a Delete option (BASE_ITEMS + 1).
-constexpr int BASE_ITEMS = 6;
+// Header 2, Keep in Sync. Existing servers also show a Delete option (BASE_ITEMS + 1).
+constexpr int BASE_ITEMS = 7;
 constexpr int CUSTOM_HEADER_1_INDEX = 4;
 constexpr int CUSTOM_HEADER_2_INDEX = 5;
+constexpr int SYNC_INDEX = 6;
+constexpr size_t MAX_SYNC_URL = 255;
 }  // namespace
 
 OpdsSettingsActivity::OpdsSettingsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -25,9 +28,9 @@ OpdsSettingsActivity::OpdsSettingsActivity(GfxRenderer& renderer, MappedInputMan
     : UiListActivity("OpdsSettings", renderer, mappedInput), serverIndex(serverIndex) {
   // Labels never change (unlike the values, which track editServer's fields
   // live), so they're set once here rather than every buildScreen() call.
-  static constexpr StrId fieldNames[BASE_ITEMS] = {StrId::STR_SERVER_NAME,     StrId::STR_OPDS_SERVER_URL,
-                                                   StrId::STR_USERNAME,        StrId::STR_PASSWORD,
-                                                   StrId::STR_CUSTOM_HEADER_1, StrId::STR_CUSTOM_HEADER_2};
+  static constexpr StrId fieldNames[BASE_ITEMS] = {
+      StrId::STR_SERVER_NAME,     StrId::STR_OPDS_SERVER_URL, StrId::STR_USERNAME,    StrId::STR_PASSWORD,
+      StrId::STR_CUSTOM_HEADER_1, StrId::STR_CUSTOM_HEADER_2, StrId::STR_KEEP_IN_SYNC};
   for (int i = 0; i < BASE_ITEMS; i++) {
     fieldRowItems[i].label = I18N.get(fieldNames[i]);
     fieldRowItems[i].actionValue = static_cast<int16_t>(i);
@@ -170,6 +173,8 @@ void OpdsSettingsActivity::handleSelection() {
     startActivityForResult(
         std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, I18N.get(label), prefill, 160, InputType::Text),
         handler);
+  } else if (nav.selected == SYNC_INDEX) {
+    chooseSync();
   } else if (nav.selected == BASE_ITEMS && !isNewServer) {
     // Delete flow is only available for existing servers.
     if (!OPDS_STORE.removeServer(static_cast<size_t>(serverIndex))) {
@@ -180,6 +185,53 @@ void OpdsSettingsActivity::handleSelection() {
     }
     finish();
   }
+}
+
+void OpdsSettingsActivity::chooseSync() {
+  enum : int { OFF, SERVER_URL, OTHER_URL };
+  static constexpr StrId options[] = {StrId::STR_STATE_OFF, StrId::STR_OPDS_SYNC_SERVER_URL,
+                                      StrId::STR_OPDS_SYNC_OTHER_URL};
+  const int current = !editServer.keepInSync ? OFF : editServer.syncUrl.empty() ? SERVER_URL : OTHER_URL;
+  optionPopup.show(StrId::STR_KEEP_IN_SYNC, options, 3, current, [this](const int choice) {
+    if (choice == OTHER_URL) {
+      editSyncUrl();
+      return;
+    }
+    // The other URL is kept while sync is off, to prefill the keyboard later.
+    editServer.keepInSync = choice == SERVER_URL;
+    if (choice == SERVER_URL) editServer.syncUrl.clear();
+    saveServer();
+  });
+  requestUpdate();
+}
+
+void OpdsSettingsActivity::editSyncUrl() {
+  std::string prefill = editServer.syncUrl.empty() ? editServer.url : editServer.syncUrl;
+  if (prefill.empty()) prefill = "https://";
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_OPDS_SYNC_URL),
+                                                           std::move(prefill), MAX_SYNC_URL, InputType::Url);
+  if (!keyboard) {
+    LOG_ERR("OPS", "OOM: sync URL keyboard");
+    return;
+  }
+  startActivityForResult(std::move(keyboard), [this](const ActivityResult& result) {
+    if (result.isCancelled) return;
+    const auto& text = std::get<KeyboardResult>(result.data).text;
+    const bool sameAsServer = text.empty() || text == "https://" || text == editServer.url;
+    editServer.keepInSync = true;
+    editServer.syncUrl = sameAsServer ? "" : text;
+    saveServer();
+    requestUpdate();
+  });
+}
+
+bool OpdsSettingsActivity::handleCustomInput() {
+  return optionPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+}
+
+void OpdsSettingsActivity::render(RenderLock&& lock) {
+  if (optionPopup.processRender(renderer, mappedInput)) return;
+  UiListActivity::render(std::move(lock));
 }
 
 void OpdsSettingsActivity::buildScreen(UiScreen& screen) {
@@ -210,6 +262,13 @@ void OpdsSettingsActivity::buildScreen(UiScreen& screen) {
     headerDisplayBuf[i] = formatHttpHeaderLine(editServer.customHeaders[i], true);
     fieldRowItems[CUSTOM_HEADER_1_INDEX + i].value =
         headerDisplayBuf[i].empty() ? tr(STR_NOT_SET) : headerDisplayBuf[i].c_str();
+  }
+
+  if (!editServer.keepInSync) {
+    fieldRowItems[SYNC_INDEX].value = tr(STR_STATE_OFF);
+  } else {
+    fieldRowItems[SYNC_INDEX].value =
+        editServer.syncUrl.empty() ? tr(STR_OPDS_SYNC_SERVER_URL) : editServer.syncUrl.c_str();
   }
 
   fui::ListProps props;

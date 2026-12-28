@@ -21,6 +21,13 @@ struct OpdsServer {
   static constexpr size_t MAX_CUSTOM_HEADERS = 2;
   std::array<HttpHeader, MAX_CUSTOM_HEADERS> customHeaders;
 
+  // Offer this server's new books under Get New Books. The page checked is
+  // syncUrl, or the server URL when that is empty.
+  bool keepInSync = false;
+  std::string syncUrl;
+  // Absolute URL of the page to check; empty when the server has none.
+  std::string syncFeedUrl() const;
+
   // Headers with a non-empty name, ready to hand to HttpDownloader.
   std::vector<HttpDownloader::Header> activeCustomHeaders() const;
 };
@@ -53,6 +60,7 @@ class OpdsServerStore : public PersistableStore<OpdsServerStore> {
   const OpdsServer* getServer(size_t index) const;
   size_t getCount() const { return servers.size(); }
   bool hasServers() const { return !servers.empty(); }
+  bool hasSyncedServers() const;
 };
 
 #define OPDS_STORE OpdsServerStore::getInstance()

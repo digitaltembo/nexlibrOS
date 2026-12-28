@@ -13,6 +13,7 @@
 #include "OpdsSettingsActivity.h"
 #include "activities/ActivityManager.h"
 #include "activities/browser/OpdsBookBrowserActivity.h"
+#include "activities/browser/OpdsSyncActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "util/OpdsFilename.h"
@@ -46,7 +47,7 @@ StrId opdsFormatLabel(uint8_t format) {
 }  // namespace
 
 int OpdsServerListActivity::getItemCount() const {
-  int count = static_cast<int>(OPDS_STORE.getCount());
+  int count = firstServerRow_ + static_cast<int>(OPDS_STORE.getCount());
   // Picker mode appends "Add Server"; Settings also adds folder and format.
   count += pickerMode ? 1 : 3;
   return count;
@@ -72,9 +73,18 @@ void OpdsServerListActivity::onEnter() {
 // values that can change without a server-list reload.
 void OpdsServerListActivity::rebuildRowItems() {
   rowItems_.clear();
+  firstServerRow_ = pickerMode && OPDS_STORE.hasSyncedServers() ? 1 : 0;
   const int itemCount = getItemCount();
   if (itemCount == 0) return;
   rowItems_.reserve(itemCount);
+
+  if (firstServerRow_ > 0) {
+    fui::ListItem newBooks;
+    newBooks.label = tr(STR_GET_NEW_BOOKS);
+    newBooks.subtitle = tr(STR_GET_NEW_BOOKS_DESC);
+    newBooks.actionValue = 0;
+    rowItems_.push_back(newBooks);
+  }
 
   const auto& servers = OPDS_STORE.getServers();
   const auto serverCount = static_cast<int>(servers.size());
@@ -82,12 +92,12 @@ void OpdsServerListActivity::rebuildRowItems() {
     fui::ListItem item;
     item.label = servers[i].name.empty() ? servers[i].url.c_str() : servers[i].name.c_str();
     if (!servers[i].name.empty()) item.subtitle = servers[i].url.c_str();
-    item.actionValue = static_cast<int16_t>(i);
+    item.actionValue = static_cast<int16_t>(firstServerRow_ + i);
     rowItems_.push_back(item);
   }
   fui::ListItem addServer;
   addServer.label = tr(STR_ADD_SERVER);
-  addServer.actionValue = static_cast<int16_t>(serverCount);
+  addServer.actionValue = static_cast<int16_t>(firstServerRow_ + serverCount);
   rowItems_.push_back(addServer);
 
   if (!pickerMode) {
@@ -131,8 +141,16 @@ void OpdsServerListActivity::handleSelection() {
 
   if (pickerMode) {
     // Picker mode: selecting a server navigates to the OPDS browser
-    if (nav.selected < serverCount) {
-      const auto* server = OPDS_STORE.getServer(static_cast<size_t>(nav.selected));
+    const int serverRow = nav.selected - firstServerRow_;
+    if (serverRow < 0) {
+      auto sync = makeUniqueNoThrow<OpdsSyncActivity>(renderer, mappedInput);
+      if (!sync) {
+        LOG_ERR("OPS", "OOM: new books activity");
+        return;
+      }
+      activityManager.replaceActivity(std::move(sync));
+    } else if (serverRow < serverCount) {
+      const auto* server = OPDS_STORE.getServer(static_cast<size_t>(serverRow));
       if (server) {
         activityManager.replaceActivity(std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput, *server));
       }

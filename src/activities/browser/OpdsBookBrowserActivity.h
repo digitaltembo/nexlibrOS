@@ -121,7 +121,6 @@ class OpdsBookBrowserActivity final : public CatalogActivity {
   void promptLcpPassphrase(bool retry);
   // Decodes the /unlock response ({content_key: b64, expires: epoch}).
   static bool parseUnlockResponse(const std::string& response, LcpWrappedKey* wrapped, int64_t* expiresAt);
-  std::string downloadDestination(const OpdsEntry& book) const;
   bool verifyAndRegisterEpub(const std::string& filename);
   // Fulfilled LCP book awaiting its passphrase (path + parsed license).
   freeink::content::LcpLicense pendingLcpLicense;
@@ -146,10 +145,4 @@ class OpdsBookBrowserActivity final : public CatalogActivity {
   bool ensureSearchTemplate();
   // Client status hook: reflect the login phase in the status line.
   static void onClientStatus(void* ctx, freeink::opds::ClientPhase phase);
-  // Persist the client's current token state (or clear it) for this server.
-  // Returns false (and logs) if the SD write failed, so callers can detect it.
-  bool persistTokens();
-  // Token-store key: URL plus username, so two accounts on the same server
-  // keep separate tokens. \x1f (unit separator) can't appear in either field.
-  std::string tokenKey() const { return server.url + '\x1f' + server.username; }
 };
