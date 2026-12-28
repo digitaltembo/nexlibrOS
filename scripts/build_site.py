@@ -3,6 +3,7 @@
 
     python3 scripts/build_site.py [--out build/site] [--build]
                                   [--compare "CrossPoint Reader=PATH"]... [--sd IMAGE] [--no-demo]
+                                  [--devices DIR]
 
 Pages: home, about (README blurb + USER_GUIDE.md), download (the release build), apps (one zip
 per lua/apps app, plus all of them), and demo, which boots the firmware in esp32sim's WebAssembly
@@ -16,6 +17,10 @@ Inputs, all from this checkout:
     and a sample Wikipedia pack from site/wiki-sample-titles.txt, see its data/ABOUT.txt), written as
     a FAT16 image by scripts/fat_image.py. --sd replaces it with any raw MBR + FAT image; the card
     is published, so it must hold nothing you may not redistribute.
+The Download page installs over USB (site/src/flash.js, flasher.js) the builds this site hosts: the
+X4 Pro's, and with --devices those in DIR/<name>/ for the other entries of FLASH_DEVICES. GitHub's
+release downloads cannot be used instead, as they send no CORS headers. The flasher's tests:
+node --test site/test/flasher.test.mjs.
 --build runs the firmware and wasm builds first. --compare adds another firmware to the demo:
 PATH is a PlatformIO build directory (firmware.bin, and bootloader.bin and partitions.bin when
 they differ from ours) or a lone app image such as a release's .bin. Standard library only.
@@ -42,12 +47,38 @@ SIM = ROOT / "esp32sim"
 REPO = "digitaltembo/nexlibrOS"
 BOOT_APP0 = Path.home() / ".platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
 # the files whose URLs carry a content hash, so a cached old copy is never paired with a new page
-STAMPED = ("style.css", "site.js", "demo.js", "sim/touch-input.js", "sim/wasm/worker.js", "sim/wasm/esp32sim.wasm")
+STAMPED = ("style.css", "site.js", "demo.js", "flash.js", "flasher.js", "md5.js", "vendor/esptool.js", "sim/touch-input.js", "sim/wasm/worker.js", "sim/wasm/esp32sim.wasm")
 ROM = "esp32s3_rev0_rom.elf"
 # what the developer view (esp32sim's run.html) needs for an S3 board
 SIM_FILES = ["run.html", "emu.js", "terminal.js", "touch-input.js", "workbench.js", "workbench.css",
              "assets/esp32sim-logo-icon.png", "vendor/xterm/xterm.js", "vendor/xterm/xterm.css", "vendor/xterm/LICENSE",
              "wasm/esp32sim.wasm", "wasm/worker.js", "wasm/jit.mjs", "wasm/pacing.mjs", "wasm/experiments.mjs", "LICENSE"]
+
+
+# The readers the Download page can install on, the default first. `build` names the release asset (and
+# the folder in --devices); `method` is explained in flasher.js. Methods, notes and `reopen` follow
+# CrossPoint's web flasher.
+POWER_CYCLE = "Unplug and reconnect the USB cable, then press and hold the power button until it starts."
+PRESS_POWER = "If it does not start by itself, press the power button."
+FLASH_DEVICES = [
+    {"id": "x4pro", "build": "x4pro", "name": "Xteink X4 Pro", "chip": "ESP32-S3", "method": "ota", "after": POWER_CYCLE},
+    {"id": "x4c", "build": "x4c", "name": "Xteink X4 Classic", "chip": "ESP32-S3", "method": "ota", "after": POWER_CYCLE},
+    {"id": "x4", "build": "x3-x4", "name": "Xteink X4", "chip": "ESP32-C3", "method": "ota",
+     "after": "Press the Reset button, then press and hold the power button for 3 to 5 seconds."},
+    {"id": "x3", "build": "x3-x4", "name": "Xteink X3", "chip": "ESP32-C3", "method": "ota",
+     "after": "Unplug and reconnect the USB cable. Do not press the Reset button."},
+    {"id": "sticky", "build": "sticky", "name": "Seeed reTerminal Sticky", "chip": "ESP32-S3", "method": "full", "reopen": True,
+     "after": "Press and hold the power button (top right) until it starts."},
+    {"id": "papermono", "build": "papermono", "name": "M5PaperMono", "chip": "ESP32-S3", "method": "full", "reopen": True, "after": PRESS_POWER},
+    {"id": "metalio_eink4", "build": "metalio_eink4", "name": "Metalio E-Ink 4", "chip": "ESP32-S3", "method": "full", "reopen": True,
+     "before": "This reader needs a USB-A cable (or a USB-A adapter) for flashing.", "after": PRESS_POWER},
+    {"id": "eego_a4", "build": "eego_a4", "name": "EEGO Reader A4", "chip": "ESP32-S3", "method": "full", "reopen": True, "after": PRESS_POWER},
+    {"id": "picco", "build": "picco", "name": "BOOX Picco", "chip": "ESP32-S3", "method": "app",
+     "before": "Coming from the original firmware, first hold Power and Volume Up (+) together for more than 10 seconds to enter "
+               "flash mode. A Picco that already runs CrossPoint or nexlibrOS does not need this.",
+     "after": "Press and hold the power button to restart it."},
+]
+IMAGE_CHIPS = {"ESP32-C3": 5, "ESP32-S3": 9}   # esp_image_header_t.chip_id
 
 
 def fail(msg):
@@ -344,18 +375,55 @@ def firmware_set(path, ours):
 
 
 def stamp(out):
-    """Add ?v=<content hash> to the references to STAMPED files in the pages and demo.js."""
+    """Add ?v=<content hash> to the references to STAMPED files in the pages and scripts."""
     tags = {}
-    # demo.js names the worker and the module, so it is rewritten before its own hash is taken
-    for page_file in [out / "demo.js", *out.glob("*.html")]:
+    # a script that names other stamped files is rewritten before its own hash is taken
+    for page_file in [out / "demo.js", out / "flasher.js", out / "flash.js", *out.glob("*.html")]:
         if not page_file.exists():
             continue
         text = page_file.read_text()
         for f in STAMPED:
             if (out / f).exists() and f != page_file.name:
                 tags.setdefault(f, hashlib.sha256((out / f).read_bytes()).hexdigest()[:10])
-                text = re.sub(rf"(['\"]){re.escape(f)}(['\"])", rf"\g<1>{f}?v={tags[f]}\g<2>", text)
+                text = re.sub(rf"(['\"](?:\./)?){re.escape(f)}(['\"])", rf"\g<1>{f}?v={tags[f]}\g<2>", text)
         page_file.write_text(text)
+
+
+def build_flasher(out, version, ours, devices, boot_app0):
+    """Host each reader's build for the installer; returns the page's device list as JSON."""
+    entries, hosted = [], {}
+
+    def host(src, name):
+        shutil.copy2(src, out / "firmware" / name)
+        return f"firmware/{name}"
+
+    for device in FLASH_DEVICES:
+        name, entry = device["build"], {k: v for k, v in device.items() if k != "build"}
+        app = ours[2] if name == "x4pro" else devices / name / "firmware.bin" if devices else None
+        if not app or not app.exists():
+            print(f"build_site: no {name} build, so the installer leaves out the {device['name']}")
+            continue
+        if name not in hosted:
+            head = app.read_bytes()[:14]
+            if head[:1] != b"\xe9" or head[12] != IMAGE_CHIPS[device["chip"]]:
+                fail(f"{app} is not an {device['chip']} app image")
+            files = {"firmware": host(app, f"nexlibrOS-{version}-{name}.bin"), "size": app.stat().st_size}
+            if device["method"] == "full":
+                boot, table = app.with_name("bootloader.bin"), app.with_name("partitions.bin")
+                for f in (boot, table, boot_app0):
+                    if not f.exists():
+                        fail(f"{f} is missing; installing on the {device['name']} needs it")
+                if boot.read_bytes()[:1] != b"\xe9" or table.read_bytes()[:2] != b"\xaa\x50":
+                    fail(f"{app.parent}: not a bootloader and a partition table")
+                files["bootloader"] = host(boot, f"nexlibrOS-{version}-{name}-bootloader.bin")
+                files["partitions"] = host(table, f"nexlibrOS-{version}-{name}-partitions.bin")
+                files["otadata"] = host(boot_app0, "boot_app0.bin")
+            hosted[name] = files
+        entries.append({**entry, **hosted[name]})
+    for f in ("flash.js", "flasher.js", "md5.js"):
+        shutil.copy2(SRC / f, out / f)
+    shutil.copytree(ROOT / "site" / "vendor", out / "vendor", ignore=shutil.ignore_patterns(".DS_Store"))
+    return json.dumps(entries).replace("<", "\\u003c")   # it sits in a <script>
 
 
 def build_demo(out, version, ours, app_href, compares, sd, boot_app0):
@@ -417,6 +485,8 @@ def main():
     ap.add_argument("--compare", action="append", default=[], metavar="NAME=PATH", help="another firmware for the demo")
     ap.add_argument("--sd", help="demo SD card image (raw, or gzipped) instead of building one")
     ap.add_argument("--no-demo", action="store_true", help="leave out the demo and the emulator")
+    ap.add_argument("--devices", metavar="DIR", help="other readers' builds for the installer: DIR/<name>/firmware.bin, and "
+                    "bootloader.bin and partitions.bin where the whole boot region is written")
     ap.add_argument("--branch", default="main", help="branch for links into the repository")
     ap.add_argument("--boot-app0", default=str(BOOT_APP0), help="the OTA data image flashed at 0xe000 (default: PlatformIO's)")
     args = ap.parse_args()
@@ -452,11 +522,11 @@ def main():
 
     (out / "firmware").mkdir()
     fw_name = f"nexlibrOS-{version}-x4pro.bin"
-    shutil.copy2(ours[2], out / "firmware" / fw_name)
+    flash_devices = build_flasher(out, version, ours, Path(args.devices).resolve() if args.devices else None, Path(args.boot_app0))
     app_rows, all_apps = build_apps(out, md_text, inline)
 
     values = {
-        "version": version, "repo": REPO, "repo_url": repo_url, "repo_blob": repo_blob, "guide": guide,
+        "version": version, "flash_devices": flash_devices, "repo": REPO, "repo_url": repo_url, "repo_blob": repo_blob, "guide": guide,
         "app_count": len(app_rows), "apps": "\n".join(app_rows),
         "all_apps_href": f"apps/{all_apps.name}", "all_apps_size": size_text(all_apps.stat().st_size),
         "firmware_name": fw_name, "firmware_href": f"firmware/{fw_name}", "firmware_size": size_text(ours[2].stat().st_size),
@@ -469,7 +539,7 @@ def main():
         home = out / "index.html"
         home.write_text(re.sub(r'\s*<a href="demo\.html">.*?</a>', "", home.read_text()))
     page(out, "about.html", "about.html", values)
-    page(out, "download.html", "download.html", values)
+    page(out, "download.html", "download.html", values, scripts='<script type="module" src="flash.js"></script>')
     page(out, "apps.html", "apps.html", values)
     if not args.no_demo:
         build_demo(out, version, ours, f"../../../firmware/{fw_name}", args.compare, args.sd, Path(args.boot_app0))

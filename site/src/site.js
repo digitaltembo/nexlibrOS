@@ -83,7 +83,7 @@
   };
   document.querySelectorAll('.key').forEach((k) => k.addEventListener('click', () => press(k.dataset.key)));
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.altKey || e.metaKey || e.ctrlKey || e.target.closest?.('input, select, button')) return;   // a form control's own keys
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ' && !e.shiftKey) { e.preventDefault(); turn(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === ' ' && e.shiftKey) { e.preventDefault(); turn(-1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); content && (content.scrollTop += 60); }

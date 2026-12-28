@@ -10,15 +10,34 @@
   <p class="small">SHA-256 <code class="hash">{{firmware_sha256}}</code></p>
 </div>
 
-<h2>Install over USB (recommended)</h2>
-<ol>
-  <li>Connect the X4 Pro to your computer with a USB-C cable, then wake and unlock it.</li>
-  <li>In Chrome or Edge, open the <a href="https://crosspointreader.com/#flash-tools">CrossPoint web flasher</a> and choose <b>Xteink X4Pro</b>.</li>
-  <li>Click <b>Custom .bin</b>, choose the file you downloaded, and start the flash. Keep the cable connected until it finishes and the reader restarts.</li>
-</ol>
-<p>If the browser's device picker does not list the reader, try another USB port or cable first. The CrossPoint README explains <a href="https://github.com/crosspoint-reader/crosspoint-reader#usb-locked-devices-xteink-unlocker">what to do with a USB-locked device</a>.</p>
+<h2 id="install">Install from your browser (recommended)</h2>
+<p>Connect the reader to your computer with a USB-C data cable, then wake and unlock it. There is no need to download anything first.</p>
+<div class="installer">
+  <blockquote class="callout unsupported" hidden><p class="callout-title">Not in this browser</p><p>Installing over USB needs Chrome, Edge or another browser with Web Serial, on a computer. You can also <a href="#sd-card">update from the SD card</a>.</p></blockquote>
+  <noscript><p>Installing from the browser needs JavaScript.</p></noscript>
+  <label class="field">Reader <select></select></label>
+  <fieldset>
+    <legend>Firmware</legend>
+    <label><input type="radio" name="firmware" value="hosted" checked> <span>nexlibrOS {{version}} (latest)<small class="hosted-size"></small></span></label>
+    <label><input type="radio" name="firmware" value="own"> <span>Your own file<small>An app image, such as <code>firmware.bin</code>. It is read in this page, never uploaded.</small></span></label>
+    <input type="file" accept=".bin,application/octet-stream" aria-label="Your own firmware file">
+    <p class="file-note small" role="status"></p>
+  </fieldset>
+  <p class="writes small"></p>
+  <p class="before" hidden></p>
+  <p><button class="button install" type="button" disabled>Install over USB</button></p>
+  <ol class="steps" hidden></ol>
+  <p class="flash-status" role="status"></p>
+  <div class="after" hidden>
+    <p><b>Restart the reader.</b> <span class="after-text"></span></p>
+    <p class="small">If the old firmware comes back, install once more.</p>
+  </div>
+</div>
+<script type="application/json" id="flash-devices">{{flash_devices}}</script>
+<p>In the browser's device picker, choose the reader and click <b>Connect</b>. If it is not listed, try another cable or USB port, and close other programs that may be using it. Some Xteink readers are sold with USB flashing locked; the CrossPoint README explains <a href="https://github.com/crosspoint-reader/crosspoint-reader#usb-locked-devices-xteink-unlocker">what to do with a USB-locked device</a>.</p>
+<p class="small">The <a href="https://crosspointreader.com/#flash-tools">CrossPoint web flasher</a> also works: choose <b>Custom .bin</b> there and give it the download above.</p>
 
-<h2>Update from the SD card</h2>
+<h2 id="sd-card">Update from the SD card</h2>
 <ol>
   <li>Rename the download to <code>firmware.bin</code> and copy it to the root of the SD card.</li>
   <li>On the reader, open <b>Settings → System → SD Card Firmware Update</b>.</li>
@@ -30,6 +49,6 @@
 <p>The firmware does not include the Lua apps: copy them to <code>/apps/</code> on the SD card from the <a href="apps.html">Apps</a> page. Put books anywhere on the card, or send them with the File Transfer screen.</p>
 
 <h2>Going back</h2>
-<p>To return to CrossPoint, flash an <a href="https://github.com/crosspoint-reader/crosspoint-reader/releases">official release</a> the same way. Your books, settings and reading progress live on the SD card and are kept.</p>
+<p>To return to CrossPoint, install an <a href="https://github.com/crosspoint-reader/crosspoint-reader/releases">official release</a> the same way, as your own file. Your books, settings and reading progress live on the SD card and are kept.</p>
 <p class="small">Older builds and the source: <a href="{{repo_url}}">{{repo}}</a>.</p>
 </div>

@@ -235,6 +235,32 @@ canvas.light-over { position: fixed; z-index: 3; opacity: .42; }
 .applist a.get small { display: block; font-size: calc(var(--dp) * 12); }
 .applist a.get:hover { background: var(--ink); color: var(--paper); }
 
+/* ---- the installer on the Download page */
+.installer { font-family: var(--ui); text-align: left; hyphens: manual; margin-bottom: 1.2em; }
+.installer [hidden] { display: none; }
+.installer .field { display: flex; align-items: center; gap: .7em; font-weight: 500; margin-bottom: .8em; }
+.installer select {
+  flex: 1; min-width: 0; font: 500 calc(var(--dp) * 18) / 1.2 var(--ui); color: var(--ink); background: var(--paper);
+  border: calc(var(--dp) * 2) solid var(--ink); border-radius: calc(var(--dp) * 8); padding: calc(var(--dp) * 9) calc(var(--dp) * 10);
+}
+.installer fieldset { border: calc(var(--dp) * 2) solid var(--ink); border-radius: calc(var(--dp) * 8); margin: 0 0 .8em; padding: .3em .8em .6em; min-width: 0; }
+.installer legend { font-weight: 500; padding: 0 .4em; }
+.installer fieldset label { display: grid; grid-template-columns: auto 1fr; gap: .6em; align-items: baseline; padding: .35em 0; cursor: pointer; }
+.installer input { accent-color: var(--ink); margin: 0; }
+.installer fieldset small { display: block; font-size: calc(var(--dp) * 14); }
+.installer input[type=file] { display: block; max-width: 100%; font: 400 calc(var(--dp) * 14) / 1.3 var(--ui); margin: .3em 0 .3em 1.9em; }
+.installer .file-note { margin: 0 0 0 1.9em; overflow-wrap: anywhere; }
+.installer .before { border-left: calc(var(--dp) * 4) solid var(--ink); padding-left: .9em; }
+.installer :is(select, input, .button):focus-visible { outline: calc(var(--dp) * 3) solid var(--ink); outline-offset: calc(var(--dp) * 2); }
+.installer :disabled { opacity: .45; cursor: not-allowed; }
+.installer .steps li { padding: .15em .3em; }
+.installer .steps li.now { font-weight: 500; background: linear-gradient(rgba(0,0,0,.18) 0 0) 0 0 / var(--done, 0%) 100% no-repeat; }
+.installer .steps li.now[data-done]::after { content: " " attr(data-done); }
+.installer .steps li.done::after { content: " ✓"; }
+.installer .steps li.bad::after { content: " ✗"; }
+.installer .flash-status { font-weight: 500; overflow-wrap: anywhere; min-height: 1.5em; }
+.installer .flash-status.bad { border-left: calc(var(--dp) * 4) solid var(--ink); padding-left: .9em; }
+
 /* ---- demo: the device stays portrait, with a panel beside it (landscape) or above it */
 body.demo { overflow: auto; }
 body.demo { --s: min(calc(88vw / 1.1), calc((94svh - 150px) / 1.937)); }
