@@ -3,6 +3,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+// Signature fixed by Dictionary::buildIndex().
+// cppcheck-suppress constParameterCallback
 bool DictionaryLookup::indexBuildYield(void* self) {
   vTaskDelay(1);
   const auto* cancel = static_cast<const DictionaryLookup*>(self)->cancelFlag;

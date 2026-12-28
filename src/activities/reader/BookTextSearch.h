@@ -38,7 +38,7 @@ class BookTextSearch {
   void feedCodepoint(uint32_t cp);
   void endSpine();
   void appendToPending(uint32_t displayCp);
-  void finishSnippet(Match& match) const;
+  static void finishSnippet(Match& match);
 
   BookTextIndex::Reader index;
   std::vector<Match> results;
@@ -80,5 +80,5 @@ class BookTextSearch {
   };
   std::vector<Pending> pending;
 
-  uint8_t buffer[512];
+  uint8_t buffer[512] = {};
 };

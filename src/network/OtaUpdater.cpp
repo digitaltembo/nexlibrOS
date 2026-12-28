@@ -57,7 +57,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
       releaseParser.feed(reinterpret_cast<const char*>(data + offset), 1);
       offset++;
       if (releaseParser.foundTag()) {
-        snprintf(assetName, sizeof(assetName), "nexlibrOS-%s%s.bin", tagVersion(releaseParser.getTagName()), assetSuffix);
+        snprintf(assetName, sizeof(assetName), "nexlibrOS-%s%s.bin", tagVersion(releaseParser.getTagName()),
+                 assetSuffix);
         releaseParser.setFirmwareAssetName(assetName);
         assetNameSet = true;
       }

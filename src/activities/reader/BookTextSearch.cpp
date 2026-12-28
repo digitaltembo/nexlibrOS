@@ -180,7 +180,7 @@ void BookTextSearch::appendToPending(const uint32_t displayCp) {
 }
 
 // The after-context ran out: end on a word boundary with an ellipsis.
-void BookTextSearch::finishSnippet(Match& match) const {
+void BookTextSearch::finishSnippet(Match& match) {
   const size_t lastSpace = match.snippet.find_last_of(' ');
   if (lastSpace != std::string::npos && lastSpace > match.snippet.size() / 2) match.snippet.resize(lastSpace);
   match.snippet += ELLIPSIS;

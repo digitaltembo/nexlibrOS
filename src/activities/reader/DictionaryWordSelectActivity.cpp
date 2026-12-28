@@ -303,10 +303,10 @@ const PageLink* DictionaryWordSelectActivity::linkAt(const int wordIdx) const {
   const WordBox& word = words[wordIdx];
   const int pageX = word.x + word.width / 2 - marginLeft;
   const int pageY = word.y + lineHeight / 2 - marginTop;
-  for (const auto& link : page->links) {
-    if (link.contains(pageX, pageY, 0, 0)) return &link;
-  }
-  return nullptr;
+  const auto& links = page->links;
+  const auto it = std::find_if(links.begin(), links.end(),
+                               [pageX, pageY](const PageLink& link) { return link.contains(pageX, pageY, 0, 0); });
+  return it == links.end() ? nullptr : &*it;
 }
 
 StrId DictionaryWordSelectActivity::primaryAction() const {

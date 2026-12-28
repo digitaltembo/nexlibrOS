@@ -1,6 +1,6 @@
-#include "activities/reader/NavigationHistory.h"
-
 #include <gtest/gtest.h>
+
+#include "activities/reader/NavigationHistory.h"
 
 namespace {
 

@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <vector>
 
 #include "CrossPointSettings.h"
@@ -297,7 +298,8 @@ void HomeActivity::onEnter() {
   if (cardHome) {
     cardProgress.clear();
     cardProgress.reserve(recentBooks.size());
-    for (const auto& book : recentBooks) cardProgress.push_back(loadBookProgress(book.path));
+    std::transform(recentBooks.begin(), recentBooks.end(), std::back_inserter(cardProgress),
+                   [](const auto& book) { return loadBookProgress(book.path); });
   }
   if (coverGridUi) {
     fillCoverGridFromLibrary();

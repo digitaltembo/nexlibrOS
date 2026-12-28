@@ -73,7 +73,7 @@ void drawCheckmark(const GfxRenderer& renderer, const int cx, const int cy, cons
   renderer.drawLine(bottomX, bottomY, rightX, rightY, width, true);
 }
 
-void drawBookCard(GfxRenderer& renderer, const CardHomeLayout& layout, const int index, const RecentBook& book,
+void drawBookCard(const GfxRenderer& renderer, const CardHomeLayout& layout, const int index, const RecentBook& book,
                   const int progress, const bool selected) {
   const Rect& card = layout.cards[index];
   const Rect& cover = layout.covers[index];

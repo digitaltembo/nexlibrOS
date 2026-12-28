@@ -198,7 +198,7 @@ void DictionaryDefinitionActivity::switchTab(const int index, const bool atLastP
 }
 
 void DictionaryDefinitionActivity::showTab(const int index) {
-  DictResult& tab = tabs[index];
+  const DictResult& tab = tabs[index];
   {
     RenderLock lock;
     activeTab = index;

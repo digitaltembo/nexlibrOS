@@ -32,6 +32,7 @@ class DictionaryDefinitionActivity final : public Activity {
   explicit DictionaryDefinitionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string headword,
                                         std::string definition, bool htmlDefinition = false)
       : Activity("DictionaryDefinition", renderer, mappedInput),
+        tabBand(false),
         headword(std::move(headword)),
         definition(std::move(definition)),
         htmlDefinition(htmlDefinition) {}
@@ -135,7 +136,7 @@ class DictionaryDefinitionActivity final : public Activity {
   const std::string lookupWord;
   // Consumed by onEnter() into tabs and bgSlots.
   std::vector<DictionaryEntry> dictionaries;
-  const bool tabBand = false;
+  const bool tabBand;
   std::vector<DictResult> tabs;
   int activeTab = 0;
   // Unretained tab chosen while the task runs: shown once it has finished, so

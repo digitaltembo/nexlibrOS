@@ -284,10 +284,10 @@ struct LuaAppBindings {
     {
       const auto lines = app.renderer.wrappedText(app.fontId, str, maxWidth, maxLines, style(app));
       size_t used = 0;
-      for (const auto& line : lines) {
-        if (used + line.size() + 1 > capacity) break;
-        memcpy(buf + used, line.c_str(), line.size() + 1);
-        used += line.size() + 1;
+      for (const auto& wrapped : lines) {
+        if (used + wrapped.size() + 1 > capacity) break;
+        memcpy(buf + used, wrapped.c_str(), wrapped.size() + 1);
+        used += wrapped.size() + 1;
         count++;
       }
     }

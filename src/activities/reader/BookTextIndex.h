@@ -54,7 +54,7 @@ class Builder {
   // Text is written in chunks: per-callback writes would take the storage
   // mutex for every few bytes.
   static constexpr size_t TEXT_BUFFER_SIZE = 512;
-  char textBuffer[TEXT_BUFFER_SIZE];
+  char textBuffer[TEXT_BUFFER_SIZE] = {};
   size_t textBuffered = 0;
 };
 

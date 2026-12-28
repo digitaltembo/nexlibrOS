@@ -117,7 +117,7 @@ void EpubReaderSearchActivity::loop() {
 
 void EpubReaderSearchActivity::finishSearch() {
   RenderLock lock;  // the render task reads the rows
-  auto& matches = search.matches();
+  const auto& matches = search.matches();
   rowSubtitles.clear();
   rowItems.clear();
   rowSubtitles.reserve(matches.size());

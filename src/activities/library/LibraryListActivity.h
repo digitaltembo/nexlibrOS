@@ -219,7 +219,7 @@ class LibraryListActivity final : public UiTabListActivity {
   std::string titleText;
   std::string tabLabels[MAX_LIST_TABS];
   // The lists above the current one, outermost first.
-  Level levels[MAX_LIST_DEPTH];
+  Level levels[MAX_LIST_DEPTH] = {};
   uint8_t depth = 0;
   // Set when the walk finished but the sort did not, so the screen can say the
   // order is discovery order rather than silently showing a wrong one.
