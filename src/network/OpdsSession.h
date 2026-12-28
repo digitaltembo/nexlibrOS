@@ -24,6 +24,10 @@ StrId failureMessage(freeink::opds::OpdsClient::FetchStatus status);
 // Creates the folder, and falls back to the card's root when it cannot.
 std::string downloadPath(const std::string& author, const std::string& title);
 
+// `path`, or when that file exists the same name with a free number: "Emma (2).epub".
+// Empty when every number tried is taken.
+std::string unusedPath(const std::string& path);
+
 // Check that a finished download is an EPUB, then register it with the library.
 // Deletes the file and returns false when it is not one.
 bool acceptEpub(const std::string& path);

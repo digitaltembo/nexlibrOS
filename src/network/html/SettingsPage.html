@@ -670,11 +670,11 @@
       '</div>' +
       renderOpdsHeaderRows(srv, id) +
       '<div class="setting-row">' +
-        '<span class="setting-name">Keep in Sync</span>' +
+        '<span class="setting-name">Check for New Books</span>' +
         '<span class="setting-control"><input type="checkbox" id="opds-sync-' + id + '"' + (srv.keepInSync ? ' checked' : '') + '></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Sync URL</span>' +
+        '<span class="setting-name">URL to Check</span>' +
         '<span class="setting-control"><input type="text" id="opds-sync-url-' + id + '" placeholder="Same as URL" value="' + escapeHtml(srv.syncUrl || '') + '"></span>' +
       '</div>' +
       '<div class="opds-actions">' +

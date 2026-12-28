@@ -36,6 +36,8 @@ class CatalogActivity : public UiListActivity {
   std::string errorMessage, statusMessage;
   size_t downloadProgress = 0, downloadTotal = 0;
   bool cancelDownload = false;
+  // Cancelled with a home gesture. Transfers consume it before ActivityManager sees it.
+  bool goHomeAfterCancel = false;
 
   virtual void startBrowse() = 0;
   virtual void retryBrowse() { startBrowse(); }
@@ -56,6 +58,7 @@ class CatalogActivity : public UiListActivity {
            state == State::LOADING || state == State::DOWNLOADING || state == State::AUTH;
   }
   static bool wifiConnected();
+  // These take the render lock, so call them without it.
   void fail(StrId message);
   void beginLoading();
   void checkAndConnectWifi();
@@ -63,6 +66,12 @@ class CatalogActivity : public UiListActivity {
   void launchSearch();
   void beginDownload(const std::string& title);
   void finishDownload(HttpDownloader::DownloadError result);
+  // Free the rebuildable font caches and check that a TLS session fits. Takes
+  // the render lock.
+  bool prepareTransfer();
+  // Read input during a blocking transfer: Back, Home or the Cancel button sets
+  // cancelDownload. Returns it, so this can serve as an abort callback.
+  bool pollCancel();
   // postBody non-null turns the transfer into a POST of that body (e.g. an
   // LCP license to the fulfillment service), with postContentType as its
   // Content-Type. Same heap gating and cancel/progress pump either way.
@@ -78,9 +87,8 @@ class CatalogActivity : public UiListActivity {
   static void onSearchEvent(const freeink::ui::ActionEvent&, void* user);
   static void onCancelEvent(const freeink::ui::ActionEvent&, void* user);
   void onDownloadProgress(size_t downloaded, size_t total);
-  // Download input consumes home gestures before ActivityManager sees them.
-  bool goHomeAfterCancel = false;
   bool searchPending = false;  // NavPrevious pressed on a searchable top row
   int lastRenderedPercent = -1;
   unsigned long lastProgressUpdateMs = 0;
+  unsigned long lastCancelPollMs = 0;
 };

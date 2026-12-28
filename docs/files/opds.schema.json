@@ -34,7 +34,7 @@
             "deprecated": true
           },
           "keep_in_sync": {
-            "description": "Offer this server's new books under Get New Books. Missing means false.",
+            "description": "Check this server for new books (Get New Books). Missing means false.",
             "type": "boolean"
           },
           "sync_url": {

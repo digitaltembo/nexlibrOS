@@ -21,7 +21,9 @@ on the SD card to install the bundled apps and libraries.
 `scripts/build_site.py` publishes every app in `lua/apps/` there as
 `apps/<name>.zip`, listed in `apps/apps.json`. The directory name may use only
 `a-z`, `0-9`, `_` and `-`. The zip carries its own copy of the `.lib` modules
-the app requires, and installing it replaces only the files it contains.
+the app requires, and installing it replaces only the files it contains. That private copy hides
+a newer `/apps/.lib` module of the same name, so after copying a newer
+`/apps/.lib` by hand, install the app again or delete its copy.
 
 The **Apps** row appears in the Plugins picker (Home → Plugins, or Settings →
 System → Plugins) whenever an `/apps/<name>/index.lua` exists. Directories

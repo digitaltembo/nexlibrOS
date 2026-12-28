@@ -23,6 +23,12 @@ bool shouldEncode(const unsigned char c) {
       return false;
   }
 }
+
+// Whether `url` starts with a scheme. A "://" further on, such as in a query, is not one.
+bool isAbsolute(const std::string& url) {
+  const size_t end = url.find("://");
+  return end != std::string::npos && end > 0 && url.find_first_of("/?#") == end + 1;
+}
 }  // namespace
 
 std::string ensureProtocol(const std::string& url) {
@@ -89,6 +95,27 @@ std::string buildUrl(const std::string& serverUrl, const std::string& path) {
     return encodeUnsafeUrlChars(base + path);
   }
   return encodeUnsafeUrlChars(base + "/" + path);
+}
+
+std::string resolveHref(const std::string& pageUrl, const std::string& href) {
+  if (href.empty() || isAbsolute(href) || !isAbsolute(pageUrl)) return encodeUnsafeUrlChars(href);
+  const size_t scheme = pageUrl.find("://");
+  if (href.compare(0, 2, "//") == 0) return encodeUnsafeUrlChars(pageUrl.substr(0, scheme + 1) + href);
+
+  const std::string page = pageUrl.substr(0, pageUrl.find_first_of("?#"));
+  if (href[0] == '?') return encodeUnsafeUrlChars(page + href);
+  const size_t root = page.find('/', scheme + 3);
+  const std::string host = page.substr(0, root);
+  if (href[0] == '/') return encodeUnsafeUrlChars(host + href);
+
+  std::string folder = root == std::string::npos ? host + "/" : page.substr(0, page.find_last_of('/') + 1);
+  size_t start = 0;
+  while (href.compare(start, 2, "./") == 0 || href.compare(start, 3, "../") == 0) {
+    const bool up = href[start + 1] == '.';
+    start += up ? 3 : 2;
+    if (up && folder.size() > host.size() + 1) folder.resize(folder.find_last_of('/', folder.size() - 2) + 1);
+  }
+  return encodeUnsafeUrlChars(folder.append(href, start));
 }
 
 }  // namespace UrlUtils

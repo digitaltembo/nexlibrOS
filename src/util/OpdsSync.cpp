@@ -4,8 +4,13 @@
 #include <LibraryText.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <Utf8.h>
 
 #include <algorithm>
+#include <utility>
+#include <vector>
+
+#include "OpdsFilename.h"
 
 namespace opdssync {
 namespace {
@@ -20,7 +25,7 @@ uint64_t hashText(const std::string_view text, uint64_t hash) {
   return hash;
 }
 
-// `kind` keeps titles, filenames and entries from matching each other.
+// `kind` keeps titles, books, filenames and entries from matching each other.
 uint64_t hashPair(const char kind, const std::string_view a, const std::string_view b) {
   uint64_t hash = hashText(std::string_view(&kind, 1), FNV_OFFSET);
   hash = hashText(a, hash);
@@ -28,74 +33,101 @@ uint64_t hashPair(const char kind, const std::string_view a, const std::string_v
   return hashText(b, hash);
 }
 
-// Length of the author separator at `pos`, or 0.
-size_t separatorAt(const std::string_view author, const size_t pos) {
-  if (author[pos] == ',' || author[pos] == ';' || author[pos] == '&') return 1;
-  constexpr std::string_view AND = " and ";
-  return author.substr(pos, AND.size()) == AND ? AND.size() : 0;
-}
-
 constexpr size_t KEY_BYTES = sizeof(uint64_t);
-}  // namespace
 
-BookKeys bookKeys(const std::string_view title, const std::string_view author) {
-  BookKeys out;
-  const std::string foldedTitle = library::fold(title);
-  if (foldedTitle.empty()) return out;
+// The feed parser cuts titles here (OpdsLimits::MAX_TITLE_CHARS), so a longer
+// title on the card is cut to match, and one this long may be incomplete.
+constexpr size_t MAX_TITLE_BYTES = 160;
 
-  const auto add = [&](const std::string_view name) {
-    const std::string nameKey = library::authorKey(name);
-    if (nameKey.empty() && !author.empty()) return;
-    const uint64_t key = hashPair('b', foldedTitle, nameKey);
-    const auto end = out.keys.begin() + out.count;
-    if (out.count < BookKeys::MAX && std::find(out.keys.begin(), end, key) == end) out.keys[out.count++] = key;
-  };
+// opdsBookFilename() cuts names at 100 bytes, on a character boundary. Volumes of
+// a series can share a name that long.
+constexpr size_t MAX_WHOLE_FILENAME = 96 + 5;
 
-  add(author);
-  size_t start = 0;
-  for (size_t pos = 0; pos < author.size();) {
-    const size_t length = separatorAt(author, pos);
-    if (length == 0) {
-      ++pos;
-      continue;
-    }
-    add(author.substr(start, pos - start));
-    pos += length;
-    start = pos;
+std::string titleText(std::string_view title) {
+  if (title.size() >= MAX_TITLE_BYTES) {
+    title = title.substr(0, utf8SafeTruncateBuffer(title.data(), static_cast<int>(MAX_TITLE_BYTES)));
   }
-  if (start > 0) add(author.substr(start));
-  return out;
+  std::string folded = library::fold(title);
+  return folded.empty() ? std::string(title) : folded;  // a title of symbols only
 }
+
+uint64_t titleKey(const std::string_view title) { return hashPair('t', titleText(title), {}); }
 
 uint64_t fileKey(const std::string_view filename) {
-  const size_t dot = filename.find_last_of('.');
-  return hashPair('f', library::fold(filename.substr(0, dot)), {});
+  return hashPair('f', library::fold(filename.substr(0, filename.find_last_of('.'))), {});
+}
+
+// The words of an author field that tell people apart: not initials, which come
+// and go, nor the "and" of a list.
+std::vector<std::string_view> authorWords(const std::string& folded) {
+  constexpr size_t MAX_WORDS = 16;
+  std::vector<std::string_view> words;
+  if (folded.empty() || folded == "unknown" || folded == "unknown author") return words;
+  words.reserve(MAX_WORDS);
+  const std::string_view text = folded;
+  for (size_t start = 0; start < text.size() && words.size() < MAX_WORDS;) {
+    const size_t end = std::min(text.find(' ', start), text.size());
+    const std::string_view word = text.substr(start, end - start);
+    start = end + 1;
+    const auto* cursor = reinterpret_cast<const unsigned char*>(word.data());
+    if (word.empty() || word == "and") continue;
+    utf8NextCodepoint(&cursor);
+    if (reinterpret_cast<const char*>(cursor) >= word.data() + word.size()) continue;  // one letter
+    words.push_back(word);
+  }
+  if (words.empty()) words.push_back(text);
+  return words;
+}
+
+// Calls `visit` with each key that identifies the book, until it returns false.
+//
+// A feed and a library index write the same authors differently: "Last, First" or
+// "First Last", all of several authors or only one, with or without separators.
+// So besides the whole author, each two neighbouring words make a key, in either
+// order and with up to one word between them. Two books with the same title and
+// one such pair in common have an author in common.
+template <typename Visit>
+bool forEachBookKey(const std::string_view title, const std::string_view author, Visit visit) {
+  if (title.size() >= MAX_TITLE_BYTES) return true;
+  const std::string foldedAuthor = library::fold(author);
+  std::vector<std::string_view> words = authorWords(foldedAuthor);
+  if (words.empty()) return true;
+
+  const std::string foldedTitle = titleText(title);
+  const auto pairKey = [&](const std::string_view a, const std::string_view b) {
+    std::string pair(std::min(a, b));
+    pair.append(" ").append(std::max(a, b));
+    return hashPair('b', foldedTitle, pair);
+  };
+  if (words.size() == 2) return visit(pairKey(words[0], words[1]));
+  for (size_t i = 0; i < words.size(); ++i) {
+    for (size_t j = i + 1; j < words.size() && j <= i + 2; ++j) {
+      if (words[i] != words[j] && !visit(pairKey(words[i], words[j]))) return false;
+    }
+  }
+  std::sort(words.begin(), words.end());
+  std::string all;
+  all.reserve(foldedAuthor.size());
+  for (const auto word : words) {
+    if (!all.empty()) all += ' ';
+    all += word;
+  }
+  return visit(hashPair('b', foldedTitle, all));
+}
+}  // namespace
+
+uint64_t bookKey(const std::string_view title, const std::string_view author) {
+  uint64_t key = 0;
+  // The last one covers the whole author.
+  forEachBookKey(title, author, [&key](const uint64_t each) {
+    key = each;
+    return true;
+  });
+  return key;
 }
 
 uint64_t entryKey(const std::string_view serverUrl, const std::string_view entryId) {
   return hashPair('e', serverUrl, entryId);
-}
-
-std::string resolveHref(const std::string& feedUrl, const std::string& href) {
-  if (href.empty() || href.find("://") != std::string::npos) return href;
-  const size_t scheme = feedUrl.find("://");
-  if (scheme == std::string::npos) return href;
-  if (href.compare(0, 2, "//") == 0) return feedUrl.substr(0, scheme + 1) + href;
-
-  const std::string page = feedUrl.substr(0, feedUrl.find_first_of("?#"));
-  if (href[0] == '?') return page + href;
-  const size_t root = page.find('/', scheme + 3);
-  const std::string host = page.substr(0, root);
-  if (href[0] == '/') return host + href;
-
-  std::string folder = root == std::string::npos ? host + "/" : page.substr(0, page.find_last_of('/') + 1);
-  std::string_view rest = href;
-  while (rest.substr(0, 2) == "./" || rest.substr(0, 3) == "../") {
-    const bool up = rest[1] == '.';
-    rest.remove_prefix(up ? 3 : 2);
-    if (up && folder.size() > host.size() + 1) folder.resize(folder.find_last_of('/', folder.size() - 2) + 1);
-  }
-  return folder.append(rest);
 }
 
 bool KnownBooks::add(const uint64_t key) {
@@ -116,9 +148,8 @@ bool KnownBooks::add(const uint64_t key) {
 
 bool KnownBooks::addDeviceBook(const std::string_view filename, const std::string_view title,
                                const std::string_view author) {
-  const BookKeys book = bookKeys(title, author);
-  return add(fileKey(filename)) && std::all_of(book.keys.begin(), book.keys.begin() + book.count,
-                                               [this](const uint64_t key) { return add(key); });
+  return add(fileKey(filename)) && (title.empty() || add(titleKey(title))) &&
+         forEachBookKey(title, author, [this](const uint64_t key) { return add(key); });
 }
 
 void KnownBooks::sort() {
@@ -132,38 +163,63 @@ bool KnownBooks::contains(const uint64_t key) const {
          std::find(begin + sorted, begin + count, key) != begin + count;
 }
 
-KnownBooks::Offer KnownBooks::offer(const uint64_t entry, const std::string& title, const std::string& author,
-                                    const OpdsFilenameFormat format) {
+KnownBooks::Offer KnownBooks::offer(const uint64_t entry, const std::string& title, const std::string& author) {
   if (contains(entry)) return Offer::Known;
+  if (!forEachBookKey(title, author, [this](const uint64_t key) { return !contains(key); })) return Offer::Known;
 
-  const BookKeys book = bookKeys(title, author);
-  const auto bookEnd = book.keys.begin() + book.count;
-  if (std::any_of(book.keys.begin(), bookEnd, [this](const uint64_t key) { return contains(key); })) {
-    return Offer::Known;
-  }
-
-  // The filename setting may have changed since a book was downloaded. A title
-  // alone says too little to match on, unless it is what this download would use.
-  const uint64_t current = fileKey(opdsBookFilename(author, title, format));
-  if (contains(current)) return Offer::Known;
-  if (!author.empty()) {
-    for (const auto other : {OpdsFilenameFormat::AuthorTitle, OpdsFilenameFormat::TitleAuthor}) {
-      if (contains(fileKey(opdsBookFilename(author, title, other)))) return Offer::Known;
+  // A book without metadata is known by its filename only. Any of the filename
+  // settings may have been in use when it was downloaded.
+  const bool authorKnown = !authorWords(library::fold(author)).empty();
+  bool possible = contains(titleKey(title));
+  for (const auto format :
+       {OpdsFilenameFormat::AuthorTitle, OpdsFilenameFormat::TitleAuthor, OpdsFilenameFormat::TitleOnly}) {
+    const std::string filename = opdsBookFilename(author, title, format);
+    if (!contains(fileKey(filename))) continue;
+    if (authorKnown && format != OpdsFilenameFormat::TitleOnly && filename.size() <= MAX_WHOLE_FILENAME) {
+      return Offer::Known;
     }
+    possible = true;
   }
 
   // Remember it, so a second copy in the same catalogs is not offered again.
-  const bool added = add(entry) && add(current) &&
-                     std::all_of(book.keys.begin(), bookEnd, [this](const uint64_t key) { return add(key); });
-  return added ? Offer::New : Offer::OutOfMemory;
+  if (!add(entry) || !forEachBookKey(title, author, [this](const uint64_t key) { return add(key); })) {
+    return Offer::OutOfMemory;
+  }
+  return possible ? Offer::Possible : Offer::New;
 }
 
-bool loadSeen(KnownBooks& known) {
+uint32_t TextPool::add(const std::string_view text) {
+  constexpr size_t FIRST_BYTES = 8192;  // large enough to be placed in PSRAM
+  const size_t needed = used + text.size() + 1;
+  if (needed > capacity) {
+    const size_t grown = std::max({needed, capacity * 2, FIRST_BYTES});
+    auto larger = makeUniqueNoThrow<char[]>(grown);
+    if (!larger) {
+      LOG_ERR("SYNC", "OOM: %u bytes of text", static_cast<unsigned>(grown));
+      return FAILED;
+    }
+    std::copy_n(block.get(), used, larger.get());
+    block = std::move(larger);
+    capacity = grown;
+  }
+  const auto offset = static_cast<uint32_t>(used);
+  std::copy(text.begin(), text.end(), block.get() + used);
+  block[needed - 1] = '\0';
+  used = needed;
+  return offset;
+}
+
+void TextPool::clear() {
+  block.reset();
+  used = capacity = 0;
+}
+
+bool loadSeen(KnownBooks& known, const size_t maxKeys) {
   if (!Storage.exists(SEEN_PATH)) return true;
   HalFile file;
   if (!Storage.openFileForRead("SYNC", SEEN_PATH, file)) return false;
   const size_t total = file.size() / KEY_BYTES;
-  size_t left = std::min(total, MAX_SEEN);
+  size_t left = std::min(total, maxKeys);
   if (!file.seek((total - left) * KEY_BYTES)) return false;
 
   uint64_t chunk[16];
@@ -176,17 +232,17 @@ bool loadSeen(KnownBooks& known) {
   return true;
 }
 
-bool appendSeen(const uint64_t* entries, const size_t count) {
+bool appendSeen(const uint64_t* keys, const size_t count) {
   if (count == 0) return true;
   HalFile file = Storage.open(SEEN_PATH, O_RDWR | O_CREAT);
   if (!file) {
     LOG_ERR("SYNC", "Cannot open %s", SEEN_PATH);
     return false;
   }
-  // Overwrite a partial entry left by a power loss, so later ones stay aligned.
+  // Overwrite a partial key left by a power loss, so later ones stay aligned.
   const size_t bytes = count * KEY_BYTES;
   const bool written = file.seek(file.size() / KEY_BYTES * KEY_BYTES) &&
-                       file.write(reinterpret_cast<const uint8_t*>(entries), bytes) == bytes;
+                       file.write(reinterpret_cast<const uint8_t*>(keys), bytes) == bytes;
   if (!written) LOG_ERR("SYNC", "Cannot write %s", SEEN_PATH);
   return file.close() && written;
 }

@@ -12,8 +12,8 @@
 #include "network/OpdsHttpTransport.h"
 #include "util/OpdsSync.h"
 
-// Get New Books: reads the sync page of every server kept in sync, lists the
-// books this reader does not know yet, and downloads the checked ones. Books it
+// Get New Books: reads the chosen page of every server set to be checked, lists
+// the books this reader does not know yet, and downloads the checked ones. Books it
 // downloads or skips are remembered and not offered again.
 class OpdsSyncActivity final : public CatalogActivity {
  public:
@@ -34,16 +34,20 @@ class OpdsSyncActivity final : public CatalogActivity {
   };
   std::vector<std::unique_ptr<Source>> sources;
 
+  // Offsets into `texts`.
   struct NewBook {
-    std::string title;
-    std::string author;
-    std::string url;
+    uint32_t title = 0;
+    uint32_t author = 0;
+    uint32_t subtitle = 0;
+    uint32_t href = 0;  // as the feed writes it, relative to `page`
+    uint32_t page = 0;
     uint64_t entry = 0;
     uint8_t source = 0;
     bool checked = true;
   };
   static constexpr size_t MAX_NEW_BOOKS = 200;
   std::unique_ptr<NewBook[]> newBooks;
+  opdssync::TextPool texts;  // of the new books
   size_t newCount = 0;
   size_t checkedCount = 0;
 
@@ -53,8 +57,10 @@ class OpdsSyncActivity final : public CatalogActivity {
   opdssync::KnownBooks known;
   size_t sourceIndex = 0;
   std::string pageUrl;
+  uint32_t pageText = opdssync::TextPool::FAILED;  // the page's URL in `texts`, once a book needs it
   int pageCount = 0;
   int booksRead = 0;  // over all servers, shown as progress
+  unsigned long lastProgressMs = 0;
   bool sourceHasBooks = false;
   bool sourceHasLinks = false;
   bool incomplete = false;  // part of a catalog was left out
@@ -82,10 +88,14 @@ class OpdsSyncActivity final : public CatalogActivity {
   void sourceFailed(StrId message);
   // False when the check must stop: the list is full or memory ran out.
   bool offerEntry(const OpdsEntry& entry);
+  bool listBook(const OpdsEntry& entry, uint64_t key, bool possiblyKnown);
 
+  // Remember the unchecked books, or all of them, as seen.
+  bool rememberSkipped(bool all);
   void skipAll();
   void downloadChecked();
   HttpDownloader::DownloadError downloadBook(const NewBook& book);
+  size_t seenKeys(const NewBook& book, uint64_t* out) const;
 
   // Without touch the two buttons are rows below the books.
   int downloadRow() const { return static_cast<int>(newCount); }

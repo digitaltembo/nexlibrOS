@@ -18,6 +18,8 @@ class HttpDownloader {
   // Called with each body chunk as it arrives; return false to abort. Lets a
   // streaming parser consume the response without buffering the whole body.
   using DataCallback = std::function<bool(const uint8_t* data, size_t len)>;
+  // Polled while a request connects, waits and reads; return true to stop it.
+  using AbortCallback = std::function<bool()>;
 
   enum DownloadError {
     OK = 0,
@@ -87,6 +89,9 @@ class HttpDownloader {
     int* statusOut = nullptr;
     std::string* wwwAuthenticateOut = nullptr;
     bool captureErrorBody = false;
+    // Receives the URL that answered, after any redirects.
+    std::string* finalUrlOut = nullptr;
+    AbortCallback shouldAbort;
   };
 
   static bool fetchUrl(const std::string& url, const DataCallback& onData, const FetchOptions& options);
@@ -109,7 +114,7 @@ class HttpDownloader {
    * buffer — the OOM site on low-heap C3 boards).
    */
   static DownloadError downloadToFile(const std::string& url, const std::string& destPath,
-                                      ProgressCallback progress = nullptr, const bool* cancelFlag = nullptr,
+                                      ProgressCallback progress = nullptr, const AbortCallback& shouldAbort = nullptr,
                                       const std::string& username = "", const std::string& password = "",
                                       const std::vector<Header>& headers = {}, bool downgradeRedirectsToHttp = false);
 
@@ -121,5 +126,5 @@ class HttpDownloader {
    */
   static DownloadError postToFile(const std::string& url, const std::string& body, const std::string& contentType,
                                   const std::string& destPath, ProgressCallback progress = nullptr,
-                                  const bool* cancelFlag = nullptr);
+                                  const AbortCallback& shouldAbort = nullptr);
 };

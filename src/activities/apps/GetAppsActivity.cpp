@@ -1,8 +1,6 @@
 #include "GetAppsActivity.h"
 
-#include <Arduino.h>
 #include <ArduinoJson.h>
-#include <FontCacheManager.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -58,12 +56,7 @@ void GetAppsActivity::startBrowse() {
 }
 
 bool GetAppsActivity::fetchAppList() {
-  if (auto* fcm = renderer.getFontCacheManager()) fcm->releaseSdFontCaches();
-  if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
-      ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
-    LOG_ERR("GAPP", "Low heap for app list (%u free, %u max block)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
-    return false;
-  }
+  if (!prepareTransfer()) return false;
   auto json = makeUniqueNoThrow<char[]>(MAX_LIST_BYTES);
   if (!json) {
     LOG_ERR("GAPP", "OOM: app list");

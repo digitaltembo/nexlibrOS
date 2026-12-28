@@ -5,10 +5,10 @@ Welcome to **nexlibrOS**, a personal fork of the [CrossPoint Reader](https://git
 nexlibrOS behaves like CrossPoint except for the following changes:
 
 - **[nexlibrOS home screen](#31-home-screen)** (X4 Pro, default): cards for your recent books with reading progress, and an icon bar for Settings, File Transfer, Apps, and the Library.
-- **[Apps](#39-apps)**: small Lua programs on the SD card, including a calculator, calendar, unit converter, crosswords, dictionary, flashcards, photo gallery, notepad, and offline Wikipedia.
+- **[Apps](#39-apps)**: small Lua programs on the SD card, including a calculator, calendar, unit converter, crosswords, dictionary, flashcards, photo gallery, notepad, and offline Wikipedia. **Get Apps** downloads them over Wi-Fi.
 - **[Library lists](#34-library-screen)**: Series, Tags, Folders, and custom lists alongside Recent, Title, and Author, with sorting by the title and author sort fields stored in each book.
 - **[Reorganized Settings](#36-settings)**: one screen of seven sections instead of four tabs.
-- **[Cloud Libraries](#35-file-transfer-screen)**: the OPDS browser has moved from the Home screen to File Transfer. Downloads prefer X4/X3-optimized EPUBs.
+- **[Cloud Libraries](#35-file-transfer-screen)**: the OPDS browser has moved from the Home screen to File Transfer. Downloads prefer X4/X3-optimized EPUBs. **Get New Books** checks the servers you choose and downloads what the reader does not have yet.
 - **[Long-press a word](#dictionary-lookup)** (touch) to look it up, [highlight](#highlights) it, or follow its link. If you have several dictionaries installed, each one gets a tab.
 - **[Bookmarked pages](#52-bookmarks)** show a mark in the top-right corner. On touch devices, tap the corner to add or remove the bookmark.
 - **[Back and Forward](#back-and-forward)** in the Reader Menu return you to where you were before a jump, such as choosing a chapter or a search result.
@@ -238,7 +238,7 @@ Tags match regardless of case and accents. Up to 16 lists and 256 sublists are r
 - In the Title or Author views, hold **Confirm** on a book to collapse the list to its letter or author groups. The matching group remains selected. Press **Confirm** to enter a group, or **Back** to restore the exact book and position you came from.
 - In lists of series, tags, folders, or custom sublists, press **Confirm** to open the selected entry and **Back** to return to the list above it. When the Library uses the list picker, **Back** from a top-level list returns to the picker.
 
-The index is created automatically the first time the Library is opened, and rebuilt when you change which lists are shown. To pick up later file changes or updated metadata, long-press a book in the Recent view and choose **Refresh library**. The **Use Book Metadata** setting controls whether the index reads the titles, authors, sort fields, series, and tags stored inside books.
+The index is created automatically the first time the Library is opened, and rebuilt when you change which lists are shown, download or upload a book, or use USB Drive. To pick up other changes, such as books copied with a card reader, long-press a book in the Recent view and choose **Refresh library**. The **Use Book Metadata** setting controls whether the index reads the titles, authors, sort fields, series, and tags stored inside books.
 
 ### 3.5 File Transfer Screen
 
@@ -246,7 +246,9 @@ The File Transfer screen allows you to upload and manage files on the device. Wh
 
 **Cloud Libraries** opens the OPDS browser, which lets you browse, search, and download from the servers configured in **[OPDS Servers](#368-opds-servers-multiple-libraries)**. When a catalog offers several EPUB downloads for one book, nexlibrOS picks an `.x4.epub` or `.x3.epub` file (an EPUB optimized for these devices, such as one made with the Calibre plugin) over a plain `.epub`.
 
-If you keep a server in sync, **Get New Books** appears at the top of the server list. It checks those servers and lists the books that are not on the reader yet, all checked. Uncheck any you don't want and tap **Download**, or tap **Skip All**. Books you download or skip are remembered and not offered again; a download that fails or is cancelled is offered next time. Going back without choosing changes nothing. To get a skipped book later, open its server and download it from there. Loans, purchases, and LCP-protected books are left out.
+If you turn on **Check for New Books** for a server, **Get New Books** appears at the top of the server list. It rescans the SD card, checks those servers, and lists the books that are not on the reader yet. Uncheck any you don't want and tap **Download**, or tap **Skip All**. A book marked **May already be on this reader** has the same title as one of yours but no clear author match, so it starts unchecked. A download never replaces a file you already have.
+
+Books you download or leave out are remembered and not offered again; a download that fails or is cancelled is offered next time. Going back without choosing changes nothing. To get a skipped book later, open its server and download it from there. One check lists up to 200 new books; run it again for more. Loans, purchases, and LCP-protected books are left out.
 
 **Get Apps** lists the [apps](#39-apps) on the nexlibrOS site and downloads the ones you tap over Wi-Fi.
 
@@ -504,10 +506,7 @@ The following apply **only to button-only devices**:
 
 #### 3.6.7 System
 
-- **Check for Updates**: Check for firmware updates over Wi-Fi.
-
-> [!WARNING]
-> **Check for Updates** downloads the latest **upstream CrossPoint** release, not nexlibrOS. Installing it replaces nexlibrOS and its features. To update nexlibrOS, build it yourself and use **SD Card Firmware Update** or flash it over USB.
+- **Check for Updates**: Download and install the latest nexlibrOS release over Wi-Fi.
 
 - **SD Card Firmware Update**: Install firmware from a `firmware.bin` file on the SD card, without a USB connection.
 
@@ -538,7 +537,7 @@ CrossPoint supports saving multiple OPDS servers and switching between them when
    
    - **Username / Password**: Optional credentials for authenticated servers.
    
-   - **Keep in Sync**: Off by default. Choose **Server URL** or **Other URL...** to have **Get New Books** (in **Cloud Libraries**) check this server. The page must list books, not only links to other pages; for example, use the URL of one tag or shelf. The pages that follow it are checked too.
+   - **Check for New Books**: Off by default. Choose **Server URL** or **Other URL...** to have **Get New Books** (in **Cloud Libraries**) check this server. The page must list books, not only links to other pages; for example, use the URL of one tag or shelf. The pages that follow it are checked too.
 
 4. Use **Delete Server** inside a server entry to remove it.
 

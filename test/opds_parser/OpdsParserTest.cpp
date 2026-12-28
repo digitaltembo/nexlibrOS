@@ -180,6 +180,32 @@ TEST(OpdsDownloadPriority, AcquisitionRankBeatsOptimizedFormat) {
   EXPECT_EQ(parser.getBooks()[0].href, "a.epub");
 }
 
+TEST(OpdsDownloadPriority, MarksALoanOnlyWhenItIsTheChosenLink) {
+  const auto borrow = [](const std::string& links) {
+    const std::string xml =
+        R"(<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>t</title>)" + links + "</entry></feed>";
+    OpdsParser parser;
+    parser.write(reinterpret_cast<const uint8_t*>(xml.data()), xml.size());
+    parser.flush();
+    return parser.getBooks().at(0).borrow;
+  };
+  const std::string loan =
+      R"(<link rel="http://opds-spec.org/acquisition/borrow" href="a.epub" type="application/epub+zip"/>)";
+  const std::string open =
+      R"(<link rel="http://opds-spec.org/acquisition/open-access" href="b.epub" type="application/epub+zip"/>)";
+  EXPECT_TRUE(borrow(loan));
+  EXPECT_FALSE(borrow(open));
+  EXPECT_FALSE(borrow(loan + open));
+
+  const std::string json = R"({"metadata":{"title":"f"},"publications":[{"metadata":{"title":"t"},"links":[
+    {"rel":"http://opds-spec.org/acquisition/borrow","href":"a.epub","type":"application/epub+zip"}]}]})";
+  Opds2Parser parser;
+  parser.write(reinterpret_cast<const uint8_t*>(json.data()), json.size());
+  parser.flush();
+  ASSERT_EQ(parser.getEntries().size(), 1u);
+  EXPECT_TRUE(parser.getEntries()[0].borrow);
+}
+
 TEST(OpdsDownloadPriority, Opds2FeedPrefersDeviceOptimizedEpub) {
   opdsSetPreferredEpubVariants(X3_EPUB_VARIANTS, std::size(X3_EPUB_VARIANTS));
   const std::string json = R"({"metadata":{"title":"f"},"publications":[{"metadata":{"title":"t"},"links":[

@@ -1,7 +1,6 @@
 #include "OpdsSyncActivity.h"
 
 #include <Arduino.h>
-#include <FontCacheManager.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <LibraryBuilder.h>
@@ -25,12 +24,14 @@ namespace fui = freeink::ui;
 namespace {
 // Stops a catalog whose "next" links never end.
 constexpr int MAX_PAGES = 200;
-// Give up on a batch when the server looks gone.
+// Give up on a batch when the server keeps failing.
 constexpr int MAX_FAILURES_IN_A_ROW = 3;
-
-std::string resolve(const std::string& feedUrl, const std::string& href) {
-  return UrlUtils::encodeUnsafeUrlChars(opdssync::resolveHref(feedUrl, href));
-}
+// Each repaint takes about as long as reading a page.
+constexpr unsigned long PROGRESS_INTERVAL_MS = 3000;
+// An entry and a book key each.
+constexpr size_t SEEN_KEYS_PER_BOOK = 2;
+// The most recent seen keys, as many as fit easily: 128 KB with PSRAM, else 16 KB.
+size_t maxSeenKeys() { return ESP.getPsramSize() > 0 ? 16384 : 2048; }
 }  // namespace
 
 OpdsSyncActivity::OpdsSyncActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
@@ -56,6 +57,7 @@ void OpdsSyncActivity::startBrowse() {
   {
     RenderLock lock(*this);
     newCount = checkedCount = 0;
+    texts.clear();
     known = {};
     booksRead = 0;
     incomplete = false;
@@ -64,8 +66,8 @@ void OpdsSyncActivity::startBrowse() {
     state = State::LOADING;
     statusMessage = tr(STR_CHECKING_NEW_BOOKS);
   }
+  cancelDownload = goHomeAfterCancel = false;
   step = Step::Device;
-  requestUpdate(true);
 }
 
 void OpdsSyncActivity::loop() {
@@ -73,6 +75,7 @@ void OpdsSyncActivity::loop() {
   if (state != State::LOADING) return;
   if (step == Step::Device) {
     step = Step::Idle;
+    requestUpdateAndWait();  // reading the card holds up the screen
     if (!loadKnownBooks()) {
       fail(StrId::STR_MEMORY_ERROR);
       return;
@@ -102,10 +105,11 @@ bool OpdsSyncActivity::loadKnownBooks() {
     }
     source->server = server;
     opdssession::begin(source->client, server);
+    source->transport.setAbort([this] { return pollCancel(); });
     sources.push_back(std::move(source));
   }
 
-  if (!opdssync::loadSeen(known)) return false;
+  if (!opdssync::loadSeen(known, maxSeenKeys())) return false;
 
   // The index and one record are too large for the task stack together.
   struct Library {
@@ -118,15 +122,18 @@ bool OpdsSyncActivity::loadKnownBooks() {
     return false;
   }
   auto& index = books->index;
-  if (library::isLibraryIndexDirty() || !index.open(library::libraryIndexPath())) {
-    index.close();
-    library::BuildStats stats;
-    if (!library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0, SETTINGS.libraryLists) ||
-        !index.open(library::libraryIndexPath())) {
-      // Books already here would be offered again, but nothing is lost.
-      LOG_ERR("SYNC", "No library index; books on the card may be offered");
-      incomplete = true;
-    }
+  // SD fonts read the card while painting, and the walk needs it to itself.
+  RenderLock lock(*this);
+  // Always rescan: books copied in a card reader leave no trace. Unchanged books
+  // are not opened again.
+  library::BuildStats stats;
+  if (!library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0, SETTINGS.libraryLists)) {
+    LOG_ERR("SYNC", "Library rescan failed; books on the card may be offered");
+    incomplete = true;
+  }
+  if (!index.open(library::libraryIndexPath())) {
+    LOG_ERR("SYNC", "No library index");
+    incomplete = true;
   }
   std::string name, title, author;
   for (uint16_t ordinal = 0; ordinal < index.bookCount(); ++ordinal) {
@@ -169,10 +176,7 @@ void OpdsSyncActivity::finishSource() {
 }
 
 void OpdsSyncActivity::readPage() {
-  if (auto* fcm = renderer.getFontCacheManager()) fcm->releaseSdFontCaches();
-  if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
-      ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
-    LOG_ERR("SYNC", "Low heap for feed (%u free, %u max block)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+  if (!prepareTransfer()) {
     sourceFailed(StrId::STR_MEMORY_ERROR);
     finishCheck();
     return;
@@ -184,6 +188,10 @@ void OpdsSyncActivity::readPage() {
     OpdsFeedParser parser;
     const auto status = source.client.fetchFeed(pageUrl, parser);
     if (source.client.tokensDirty()) opdssession::persistTokens(source.client, source.server);
+    if (cancelDownload) {
+      onBackButton();
+      return;
+    }
     if (status != freeink::opds::OpdsClient::FetchStatus::Ok) {
       sourceFailed(opdssession::failureMessage(status));
       ++sourceIndex;
@@ -191,7 +199,10 @@ void OpdsSyncActivity::readPage() {
       return;
     }
     if (parser.truncated()) incomplete = true;
-    next = resolve(pageUrl, parser.getNextPageUrl());
+    // Links are relative to where the page really is, after any redirect.
+    if (!source.transport.finalUrl().empty()) pageUrl = source.transport.finalUrl();
+    pageText = opdssync::TextPool::FAILED;
+    next = UrlUtils::resolveHref(pageUrl, parser.getNextPageUrl());
     const auto entries = parser.takeEntries();
     if (!std::all_of(entries.begin(), entries.end(), [this](const OpdsEntry& entry) { return offerEntry(entry); })) {
       incomplete = true;
@@ -199,7 +210,10 @@ void OpdsSyncActivity::readPage() {
       return;
     }
   }
-  requestUpdate();
+  if (millis() - lastProgressMs >= PROGRESS_INTERVAL_MS) {
+    lastProgressMs = millis();
+    requestUpdate();
+  }
 
   if (next.empty() || next == pageUrl) {
     finishSource();
@@ -220,23 +234,38 @@ bool OpdsSyncActivity::offerEntry(const OpdsEntry& entry) {
   sourceHasBooks = true;
   ++booksRead;
   // Loans, purchases and protected books need steps only the catalog browser has.
-  if (entry.purchase || entry.indirect || entry.lcpLicense || entry.href.empty()) return true;
+  if (entry.purchase || entry.borrow || entry.indirect || entry.lcpLicense || entry.href.empty()) return true;
   if (newCount >= MAX_NEW_BOOKS) return false;
 
   const uint64_t key = opdssync::entryKey(sources[sourceIndex]->server.url, entry.id.empty() ? entry.href : entry.id);
-  const auto format = static_cast<OpdsFilenameFormat>(SETTINGS.opdsFilenameFormat);
-  const auto offer = known.offer(key, entry.title, entry.author, format);
-  if (offer == opdssync::KnownBooks::Offer::Known) return true;
-  if (offer == opdssync::KnownBooks::Offer::OutOfMemory) return false;
+  using Offer = opdssync::KnownBooks::Offer;
+  const auto offer = known.offer(key, entry.title, entry.author);
+  if (offer == Offer::Known) return true;
+  return offer != Offer::OutOfMemory && listBook(entry, key, offer == Offer::Possible);
+}
 
-  NewBook& book = newBooks[newCount];
-  book.title = entry.title;
-  book.author = entry.author;
-  book.url = resolve(pageUrl, entry.href);
+bool OpdsSyncActivity::listBook(const OpdsEntry& entry, const uint64_t key, const bool possiblyKnown) {
+  constexpr uint32_t FAILED = opdssync::TextPool::FAILED;
+  if (pageText == FAILED) pageText = texts.add(pageUrl);
+
+  NewBook book;
+  book.title = texts.add(entry.title);
+  book.author = book.subtitle = texts.add(entry.author);
+  if (possiblyKnown) {
+    std::string note = entry.author;
+    if (!note.empty()) note += ". ";
+    book.subtitle = texts.add(note += tr(STR_SYNC_POSSIBLY_KNOWN));
+  }
+  book.href = texts.add(entry.href);
+  book.page = pageText;
+  if (book.title == FAILED || book.author == FAILED || book.subtitle == FAILED || book.href == FAILED ||
+      book.page == FAILED) {
+    return false;
+  }
   book.entry = key;
   book.source = static_cast<uint8_t>(sourceIndex);
-  book.checked = true;
-  ++newCount;
+  book.checked = !possiblyKnown;
+  newBooks[newCount++] = book;
   return true;
 }
 
@@ -245,7 +274,8 @@ void OpdsSyncActivity::finishCheck() {
   RenderLock lock(*this);
   known = {};  // give the memory back before the downloads
   nav.reset();
-  checkedCount = newCount;
+  checkedCount = static_cast<size_t>(
+      std::count_if(newBooks.get(), newBooks.get() + newCount, [](const NewBook& book) { return book.checked; }));
   downloaded = attempted = 0;
   if (newCount > 0) {
     state = State::BROWSING;
@@ -290,13 +320,30 @@ void OpdsSyncActivity::onButton(const fui::ActionEvent& event, void* user) {
   event.action == ACTION_DOWNLOAD ? self->downloadChecked() : self->skipAll();
 }
 
+size_t OpdsSyncActivity::seenKeys(const NewBook& book, uint64_t* out) const {
+  out[0] = book.entry;
+  // Also by title and author, for the same book in another catalog or under a
+  // changed server URL.
+  out[1] = opdssync::bookKey(texts.at(book.title), texts.at(book.author));
+  return out[1] == 0 ? 1 : SEEN_KEYS_PER_BOOK;
+}
+
+bool OpdsSyncActivity::rememberSkipped(const bool all) {
+  auto keys = makeUniqueNoThrow<uint64_t[]>(newCount * SEEN_KEYS_PER_BOOK);
+  if (!keys) {
+    LOG_ERR("SYNC", "OOM: skipped books");
+    return false;
+  }
+  size_t count = 0;
+  for (size_t i = 0; i < newCount; ++i) {
+    if (all || !newBooks[i].checked) count += seenKeys(newBooks[i], keys.get() + count);
+  }
+  return opdssync::appendSeen(keys.get(), count);
+}
+
 void OpdsSyncActivity::skipAll() {
-  std::vector<uint64_t> skipped;
-  skipped.reserve(newCount);
-  std::transform(newBooks.get(), newBooks.get() + newCount, std::back_inserter(skipped),
-                 [](const NewBook& book) { return book.entry; });
-  if (!opdssync::appendSeen(skipped.data(), skipped.size())) {
-    fail(StrId::STR_ERROR_GENERAL_FAILURE);
+  if (!rememberSkipped(/*all=*/true)) {
+    fail(StrId::STR_SYNC_SKIP_FAILED);
     return;
   }
   onGoHome();
@@ -304,13 +351,8 @@ void OpdsSyncActivity::skipAll() {
 
 void OpdsSyncActivity::downloadChecked() {
   if (checkedCount == 0) return;
-  std::vector<uint64_t> skipped;
-  skipped.reserve(newCount - checkedCount);
-  for (size_t i = 0; i < newCount; ++i) {
-    if (!newBooks[i].checked) skipped.push_back(newBooks[i].entry);
-  }
   // On failure the skipped books are merely offered again.
-  opdssync::appendSeen(skipped.data(), skipped.size());
+  rememberSkipped(/*all=*/false);
 
   int failures = 0;
   bool cancelled = false;
@@ -320,7 +362,7 @@ void OpdsSyncActivity::downloadChecked() {
     ++attempted;
     char position[24];
     snprintf(position, sizeof(position), "%d/%u: ", attempted, static_cast<unsigned>(checkedCount));
-    beginDownload(position + book.title);
+    beginDownload(std::string(position) + texts.at(book.title));
 
     const auto result = downloadBook(book);
     // Cancel can also land on the last chunk of a book that then completes.
@@ -328,7 +370,10 @@ void OpdsSyncActivity::downloadChecked() {
     if (result == HttpDownloader::OK) {
       failures = 0;
       ++downloaded;
-      opdssync::appendSeen(&book.entry, 1);
+      uint64_t keys[SEEN_KEYS_PER_BOOK];
+      opdssync::appendSeen(keys, seenKeys(book, keys));
+    } else if (result == HttpDownloader::HTTP_ERROR && HttpDownloader::lastStatus() == 0) {
+      break;  // no answer at all; each further book would wait for the timeout
     } else if (!cancelled && (++failures >= MAX_FAILURES_IN_A_ROW || !wifiConnected())) {
       break;
     }
@@ -337,19 +382,39 @@ void OpdsSyncActivity::downloadChecked() {
 }
 
 HttpDownloader::DownloadError OpdsSyncActivity::downloadBook(const NewBook& book) {
-  const std::string path = opdssession::downloadPath(book.author, book.title);
-  LOG_DBG("SYNC", "Downloading: %s -> %s", book.url.c_str(), path.c_str());
-  const freeink::opds::HttpAuth auth = sources[book.source]->client.downloadAuth(book.url);
-  std::vector<HttpDownloader::Header> headers = auth.headers;
-  if (!auth.bearer.empty()) headers.push_back({"Authorization", "Bearer " + auth.bearer});
-  const auto result = downloadFile(book.url, path, auth.username, auth.password, headers);
+  // Never over an existing file: that would also drop its reading progress.
+  const std::string path =
+      opdssession::unusedPath(opdssession::downloadPath(texts.at(book.author), texts.at(book.title)));
+  if (path.empty()) return HttpDownloader::FILE_ERROR;
+  const std::string url = UrlUtils::resolveHref(texts.at(book.page), texts.at(book.href));
+  LOG_DBG("SYNC", "Downloading: %s -> %s", url.c_str(), path.c_str());
+
+  Source& source = *sources[book.source];
+  const auto fetch = [&] {
+    const freeink::opds::HttpAuth auth = source.client.downloadAuth(url);
+    std::vector<HttpDownloader::Header> headers = auth.headers;
+    if (!auth.bearer.empty()) headers.push_back({"Authorization", "Bearer " + auth.bearer});
+    return downloadFile(url, path, auth.username, auth.password, headers);
+  };
+  auto result = fetch();
+  // The login may have run out during a long batch; renew it once.
+  if (result == HttpDownloader::UNAUTHORIZED && HttpDownloader::lastStatus() == 401 &&
+      !HttpDownloader::lastAnswerRedirected()) {
+    const bool renewed = source.client.authenticateDownload(url);
+    if (source.client.tokensDirty()) opdssession::persistTokens(source.client, source.server);
+    if (cancelDownload) return HttpDownloader::ABORTED;
+    if (renewed) result = fetch();
+  }
   if (result == HttpDownloader::OK && !opdssession::acceptEpub(path)) return HttpDownloader::FILE_ERROR;
   if (result != HttpDownloader::OK) LOG_ERR("SYNC", "Download failed: %d", static_cast<int>(result));
   return result;
 }
 
 void OpdsSyncActivity::downloadFinished(bool) {
-  state = State::DONE;
+  {
+    RenderLock lock(*this);
+    state = State::DONE;
+  }
   requestUpdate();
 }
 
@@ -364,8 +429,9 @@ void OpdsSyncActivity::provideRow(void* ctx, const uint16_t index, fui::ListItem
     item.label = tr(STR_SKIP_ALL);
   } else {
     const NewBook& book = self->newBooks[index];
-    item.label = book.title.c_str();
-    item.subtitle = book.author.empty() ? nullptr : book.author.c_str();
+    item.label = self->texts.at(book.title);
+    const char* subtitle = self->texts.at(book.subtitle);
+    item.subtitle = subtitle[0] == '\0' ? nullptr : subtitle;
     item.toggle = true;
     item.toggleChecked = book.checked;
   }
@@ -439,7 +505,9 @@ void OpdsSyncActivity::buildScreen(UiScreen& screen) {
     snprintf(count, sizeof(count), tr(STR_BOOKS_CHECKED), booksRead);
     catalogCenteredBlock(screen, {{statusMessage.c_str()}, {booksRead > 0 ? count : ""}});
   } else if (state == State::DONE && newCount == 0) {
-    catalogCenteredBlock(screen, {{tr(STR_UP_TO_DATE), true}});
+    // Do not call it up to date when part of a catalog was not read.
+    catalogCenteredBlock(screen, {{incomplete ? tr(STR_NO_NEW_BOOKS) : tr(STR_UP_TO_DATE), true},
+                                  {incomplete ? tr(STR_SYNC_INCOMPLETE) : ""}});
   } else if (state == State::DONE) {
     snprintf(count, sizeof(count), tr(STR_BOOKS_DOWNLOADED), downloaded, static_cast<int>(checkedCount));
     const bool all = downloaded == static_cast<int>(checkedCount);

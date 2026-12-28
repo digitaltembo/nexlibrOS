@@ -934,10 +934,10 @@ void PluginCatalogActivity::pollAuth() {
 void PluginCatalogActivity::downloadItem(const int itemIndex) {
   // Own only the selected item's metadata while TLS needs the catalog's heap.
   Item item;
+  beginDownload(items[itemIndex].title);  // the download screen does not read the rows
   {
     RenderLock lock;
     item = std::move(items[itemIndex]);
-    beginDownload(item.title);
     releaseRows();
     std::vector<fui::ListItem>().swap(rowItems);
     std::vector<Item>().swap(items);

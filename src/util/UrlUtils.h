@@ -25,4 +25,11 @@ std::string encodeUnsafeUrlChars(const std::string& url);
  */
 std::string buildUrl(const std::string& serverUrl, const std::string& path);
 
+/**
+ * Resolve a link against the URL of the page that holds it, as a browser does:
+ * unlike buildUrl(), "page-2.xml" replaces the page's own name. An empty link
+ * stays empty.
+ */
+std::string resolveHref(const std::string& pageUrl, const std::string& href);
+
 }  // namespace UrlUtils

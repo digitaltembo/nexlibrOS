@@ -41,7 +41,7 @@ class OpdsSettingsActivity final : public UiListActivity {
   void editSyncUrl();
 
   // Row storage: at most 8 rows (Name/URL/Username/Password/2 custom headers
-  // /Keep in Sync + Delete, see BASE_ITEMS in the .cpp), so a fixed-capacity array avoids
+  // /Check for New Books + Delete, see BASE_ITEMS in the .cpp), so a fixed-capacity array avoids
   // any heap allocation for the row list. Labels are set once in the
   // constructor (they never change); buildScreen() only refreshes the value
   // pointers.

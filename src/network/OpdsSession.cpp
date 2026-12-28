@@ -6,6 +6,7 @@
 #include <Logging.h>
 #include <OpdsEntry.h>
 
+#include <cstdio>
 #include <iterator>
 
 #include "CrossPointSettings.h"
@@ -109,6 +110,20 @@ std::string downloadPath(const std::string& author, const std::string& title) {
   path += '/';
   path += opdsBookFilename(author, title, static_cast<OpdsFilenameFormat>(SETTINGS.opdsFilenameFormat));
   return path;
+}
+
+std::string unusedPath(const std::string& path) {
+  if (!Storage.exists(path.c_str())) return path;
+  const size_t dot = path.find_last_of('.');
+  for (int number = 2; number < 100; ++number) {
+    char suffix[8];
+    snprintf(suffix, sizeof(suffix), " (%d)", number);
+    std::string numbered = path;
+    numbered.insert(dot, suffix);
+    if (!Storage.exists(numbered.c_str())) return numbered;
+  }
+  LOG_ERR("OPDS", "No free name for %s", path.c_str());
+  return {};
 }
 
 bool acceptEpub(const std::string& path) {

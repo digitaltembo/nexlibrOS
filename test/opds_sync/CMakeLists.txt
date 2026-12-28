@@ -3,6 +3,7 @@ add_executable(OpdsSyncTest
   ${REPO_ROOT}/src/util/OpdsSync.cpp
   ${REPO_ROOT}/src/util/OpdsFilename.cpp
   ${REPO_ROOT}/src/util/StringUtils.cpp
+  ${REPO_ROOT}/src/util/UrlUtils.cpp
   ${REPO_ROOT}/lib/LibraryIndex/LibraryText.cpp
   ${REPO_ROOT}/lib/Utf8/Utf8.cpp
 )

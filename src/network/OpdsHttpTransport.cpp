@@ -1,6 +1,5 @@
 #include "OpdsHttpTransport.h"
 
-#include "network/HttpDownloader.h"
 #include "util/UrlUtils.h"
 
 namespace fo = freeink::opds;
@@ -18,6 +17,8 @@ fo::HttpResult OpdsHttpTransport::get(const std::string& url, const fo::HttpAuth
   if (acceptLanguage) options.acceptLanguage = acceptLanguage;
   options.captureErrorBody = captureErrorBody;
   options.statusOut = &result.status;
+  options.finalUrlOut = &lastUrl;
+  options.shouldAbort = shouldAbort;
   if (captureErrorBody) options.wwwAuthenticateOut = &result.wwwAuthenticate;
   result.ok = HttpDownloader::fetchUrl(url, onChunk, options);
   result.redirected = HttpDownloader::lastAnswerRedirected();

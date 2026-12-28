@@ -15,7 +15,7 @@ namespace fui = freeink::ui;
 
 namespace {
 // Editable fields: Name, URL, Username, Password, Custom Header 1, Custom
-// Header 2, Keep in Sync. Existing servers also show a Delete option (BASE_ITEMS + 1).
+// Header 2, Check for New Books. Existing servers also show a Delete option (BASE_ITEMS + 1).
 constexpr int BASE_ITEMS = 7;
 constexpr int CUSTOM_HEADER_1_INDEX = 4;
 constexpr int CUSTOM_HEADER_2_INDEX = 5;
@@ -29,8 +29,8 @@ OpdsSettingsActivity::OpdsSettingsActivity(GfxRenderer& renderer, MappedInputMan
   // Labels never change (unlike the values, which track editServer's fields
   // live), so they're set once here rather than every buildScreen() call.
   static constexpr StrId fieldNames[BASE_ITEMS] = {
-      StrId::STR_SERVER_NAME,     StrId::STR_OPDS_SERVER_URL, StrId::STR_USERNAME,    StrId::STR_PASSWORD,
-      StrId::STR_CUSTOM_HEADER_1, StrId::STR_CUSTOM_HEADER_2, StrId::STR_KEEP_IN_SYNC};
+      StrId::STR_SERVER_NAME,     StrId::STR_OPDS_SERVER_URL, StrId::STR_USERNAME,       StrId::STR_PASSWORD,
+      StrId::STR_CUSTOM_HEADER_1, StrId::STR_CUSTOM_HEADER_2, StrId::STR_CHECK_NEW_BOOKS};
   for (int i = 0; i < BASE_ITEMS; i++) {
     fieldRowItems[i].label = I18N.get(fieldNames[i]);
     fieldRowItems[i].actionValue = static_cast<int16_t>(i);
@@ -192,7 +192,7 @@ void OpdsSettingsActivity::chooseSync() {
   static constexpr StrId options[] = {StrId::STR_STATE_OFF, StrId::STR_OPDS_SYNC_SERVER_URL,
                                       StrId::STR_OPDS_SYNC_OTHER_URL};
   const int current = !editServer.keepInSync ? OFF : editServer.syncUrl.empty() ? SERVER_URL : OTHER_URL;
-  optionPopup.show(StrId::STR_KEEP_IN_SYNC, options, 3, current, [this](const int choice) {
+  optionPopup.show(StrId::STR_CHECK_NEW_BOOKS, options, 3, current, [this](const int choice) {
     if (choice == OTHER_URL) {
       editSyncUrl();
       return;
