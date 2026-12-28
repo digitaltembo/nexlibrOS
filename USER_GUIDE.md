@@ -11,6 +11,7 @@ nexlibrOS behaves like CrossPoint except for the following changes:
 - **[Cloud Libraries](#35-file-transfer-screen)**: the OPDS browser has moved from the Home screen to File Transfer. Downloads prefer X4/X3-optimized EPUBs.
 - **[Long-press a word](#dictionary-lookup)** (touch) to look it up, [highlight](#highlights) it, or follow its link. If you have several dictionaries installed, each one gets a tab.
 - **[Bookmarked pages](#52-bookmarks)** show a mark in the top-right corner. On touch devices, tap the corner to add or remove the bookmark.
+- **[Back and Forward](#back-and-forward)** in the Reader Menu return you to where you were before a jump, such as choosing a chapter or a search result.
 
 - [nexlibrOS User Guide](#nexlibros-user-guide)
   - [1. Hardware Overview](#1-hardware-overview)
@@ -58,6 +59,7 @@ nexlibrOS behaves like CrossPoint except for the following changes:
     - [Auto Page Turn](#auto-page-turn)
     - [Tilt Page Turn (X3 only)](#tilt-page-turn-x3-only)
     - [Links and footnotes](#links-and-footnotes)
+    - [Back and Forward](#back-and-forward)
     - [Dictionary Lookup](#dictionary-lookup)
     - [Highlights](#highlights)
     - [System Navigation](#system-navigation)
@@ -818,7 +820,7 @@ Once you have opened a book, the screen and keys switch to reading controls:
 | **Follow a link or footnote** | Tap it | — |
 | **Close the book** | — | Tap the **Home** key |
 
-On the reading page, a right swipe always turns back a page, so the left-edge Back swipe does not close the book. Use the **Home** key instead.
+On the reading page, a right swipe turns back a page, so the left-edge Back swipe does not close the book; use the **Home** key for that. The exception is right after you follow a link, when the left-edge swipe returns you to it.
 
 ### Page Turning
 
@@ -850,7 +852,13 @@ On the **Xteink X3**, the gyroscope can be used to turn pages by tilting the dev
 
 When reading an EPUB that contains footnotes, tap a footnote reference (or any link) to go to it. From the footnote, you can return to your original reading position. Links and footnotes can also be selected from **Links and Footnotes** in the **[Reader Menu](#5-reader-menu)**.
 
-If the device sleeps or you close the book after following a link, the book reopens on the page you were viewing. Back still returns you to where you followed the link. The reader keeps the three most recent return positions.
+If the device sleeps or you close the book after following a link, the book reopens on the page you were viewing. Going back (swipe right from the left edge, or press **Back** on button-only devices) still returns you to where you followed the link. If you jump somewhere else first, for example by choosing a chapter, use **Back** in the Reader Menu instead (see [Back and Forward](#back-and-forward)).
+
+### Back and Forward
+
+The reader remembers the last eight jumps you made in a book: links and footnotes, chapters, bookmarks, search results, highlights, **Go to**, and chapter skips. Turning pages is not a jump. Skipping through several chapters in a row counts as one jump.
+
+After a jump, the **[Reader Menu](#5-reader-menu)** shows **Back**, which returns to the page you jumped from. After going back, it also shows **Forward**, until you make a new jump. On the toolbar menu, both are under **More**. The history is kept when the device sleeps or you close the book.
 
 ### Dictionary Lookup
 
@@ -921,7 +929,8 @@ Available options include:
 - **Highlights** – List this book's highlights *(shown after the first highlight is saved)*.
 - **Reading Orientation** – Cycle through screen orientations without leaving the reader.
 - **Auto Turn (Pages Per Minute)** – Cycle through automatic page turn speed options for hands-free reading.
-- **Go to %** – Jump to a specific position in the book by percentage.
+- **Go to** – Jump to a page number or a percentage of the book. Tap **Page** or **%** to choose which one to enter; on button-only devices, hold **Confirm** to switch. Only the percentage is offered until enough of the book has been laid out to number its pages.
+- **Back** and **Forward** – Return to where you were before a jump, or undo going back (see [Back and Forward](#back-and-forward)). Each appears only when there is a jump to undo or redo.
 - **Take screenshot** – Save a screenshot of the current page to the `screenshots/` folder.
 - **Show page as QR** – Display a QR code encoding the current reading position.
 - **Go Home** – Close the book and return to the Home screen.

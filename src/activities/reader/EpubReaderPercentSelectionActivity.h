@@ -7,12 +7,11 @@
 
 class EpubReaderPercentSelectionActivity final : public Activity, private UiAppHost {
  public:
-  // Slider-style percent selector for jumping within a book.
+  // Go to dialog: picks a book page 1..totalPages or a percent, and finishes
+  // with a PageResult or a PercentResult. Opens on pages; percent only when
+  // totalPages is 0 (the book cannot be numbered yet).
   explicit EpubReaderPercentSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                              int initialPercent);
-  // Same dialog over book pages 1..totalPages; finishes with a PageResult.
-  explicit EpubReaderPercentSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, int initialPage,
-                                              int totalPages);
+                                              int initialPercent, int initialPage, int totalPages);
 
   void onEnter() override;
   void onExit() override;
@@ -27,6 +26,7 @@ class EpubReaderPercentSelectionActivity final : public Activity, private UiAppH
   static void onStepEvent(const freeink::ui::ActionEvent& event, void* user);
   static void onOkEvent(const freeink::ui::ActionEvent& event, void* user);
   static void onKeyEvent(const freeink::ui::ActionEvent& event, void* user);
+  static void onModeEvent(const freeink::ui::ActionEvent& event, void* user);
   void buildPercentScreen(UiScreen& screen);
   // Touch boards type the value on a number pad instead of sliding to it.
   void buildKeypadScreen(UiScreen& screen);
@@ -34,9 +34,16 @@ class EpubReaderPercentSelectionActivity final : public Activity, private UiAppH
   void cancel();
   void confirm();
 
+  bool canSwitchMode() const { return bookPages > 0; }
+  // Page <-> percent. Each keeps its own value.
+  void setPageMode(bool pages);
+
   // Current value shown on the slider: a percent (0-100), or a book page
   // (1..maxValue) in page mode.
   int percent = 0;
+  // The value of the mode that is not shown.
+  int otherValue = 0;
+  int bookPages = 0;
   bool pageMode = false;
   int minValue = 0;
   int maxValue = 100;
@@ -45,6 +52,7 @@ class EpubReaderPercentSelectionActivity final : public Activity, private UiAppH
   uint8_t entryLength = 0;
   // Number pad keys (KeyGridKey is ~40 bytes; twelve stay off the stack).
   freeink::ui::KeyGridKey keypadKeys[12];
+  freeink::ui::KeyGridKey modeKeys[2];  // Page | %
 
   ButtonNavigator buttonNavigator;
 

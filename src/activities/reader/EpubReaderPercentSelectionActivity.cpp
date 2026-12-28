@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 
 #include "components/UITheme.h"
 #include "components/UiSliderDialog.h"
@@ -20,6 +21,9 @@ constexpr fui::ActionId ACTION_STEP = 2;
 constexpr fui::ActionId ACTION_OK = 4;
 constexpr fui::ActionId ACTION_CHROME = 5;  // absorbs taps on the dialog body; no handler
 constexpr fui::ActionId ACTION_KEY = 6;     // number pad: value = digit, or one of the keys below
+constexpr fui::ActionId ACTION_MODE = 7;    // Page | % switch
+constexpr int16_t MODE_PAGES = 0;
+constexpr int16_t MODE_PERCENT = 1;
 constexpr int16_t KEY_DELETE = 10;
 constexpr int16_t KEY_OK = 11;
 constexpr int kKeypadRows = 4;
@@ -30,22 +34,20 @@ constexpr int kMaxEntryDigits = 6;
 // Fine/coarse step sizes for percent adjustments (buttons and -/+ tap zones).
 constexpr int kSmallStep = 1;
 constexpr int kLargeStep = 10;
+constexpr unsigned long kSwitchHoldMs = 700;
 }  // namespace
 
 EpubReaderPercentSelectionActivity::EpubReaderPercentSelectionActivity(GfxRenderer& renderer,
                                                                        MappedInputManager& mappedInput,
-                                                                       const int initialPercent)
-    : Activity("EpubReaderPercentSelection", renderer, mappedInput), UiAppHost(renderer), percent(initialPercent) {}
-
-EpubReaderPercentSelectionActivity::EpubReaderPercentSelectionActivity(GfxRenderer& renderer,
-                                                                       MappedInputManager& mappedInput,
-                                                                       const int initialPage, const int totalPages)
+                                                                       const int initialPercent, const int initialPage,
+                                                                       const int totalPages)
     : Activity("EpubReaderPercentSelection", renderer, mappedInput),
       UiAppHost(renderer),
-      percent(std::clamp(initialPage, 1, std::max(1, totalPages))),
-      pageMode(true),
-      minValue(1),
-      maxValue(std::max(1, totalPages)) {}
+      percent(initialPercent),
+      otherValue(std::clamp(initialPage, 1, std::max(1, totalPages))),
+      bookPages(std::max(0, totalPages)) {
+  setPageMode(canSwitchMode());
+}
 
 void EpubReaderPercentSelectionActivity::onEnter() {
   Activity::onEnter();
@@ -54,12 +56,23 @@ void EpubReaderPercentSelectionActivity::onEnter() {
   app.on(ACTION_STEP, &EpubReaderPercentSelectionActivity::onStepEvent, this);
   app.on(ACTION_OK, &EpubReaderPercentSelectionActivity::onOkEvent, this);
   app.on(ACTION_KEY, &EpubReaderPercentSelectionActivity::onKeyEvent, this);
+  app.on(ACTION_MODE, &EpubReaderPercentSelectionActivity::onModeEvent, this);
   app.setScreen(&EpubReaderPercentSelectionActivity::percentScreen, this);
   // Set up rendering task and mark first frame dirty.
   requestUpdate();
 }
 
 void EpubReaderPercentSelectionActivity::onExit() { Activity::onExit(); }
+
+void EpubReaderPercentSelectionActivity::setPageMode(const bool pages) {
+  if (pages == pageMode) return;
+  pageMode = pages;
+  std::swap(percent, otherValue);
+  minValue = pages ? 1 : 0;
+  maxValue = pages ? bookPages : 100;
+  entryLength = 0;
+  entry[0] = '\0';
+}
 
 void EpubReaderPercentSelectionActivity::adjustPercent(const int delta) {
   entryLength = 0;  // a step edits the shown value, not the typed digits
@@ -106,6 +119,12 @@ void EpubReaderPercentSelectionActivity::onOkEvent(const fui::ActionEvent&, void
 
 void EpubReaderPercentSelectionActivity::onKeyEvent(const fui::ActionEvent& event, void* user) {
   static_cast<EpubReaderPercentSelectionActivity*>(user)->pressKey(event.value);
+}
+
+void EpubReaderPercentSelectionActivity::onModeEvent(const fui::ActionEvent& event, void* user) {
+  auto* self = static_cast<EpubReaderPercentSelectionActivity*>(user);
+  self->setPageMode(event.value == MODE_PAGES);
+  self->requestUpdate();
 }
 
 void EpubReaderPercentSelectionActivity::pressKey(const int key) {
@@ -191,6 +210,13 @@ void EpubReaderPercentSelectionActivity::loop() {
     return;
   }
 
+  // Holding Confirm switches between pages and percent.
+  if (canSwitchMode() && mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, kSwitchHoldMs)) {
+    setPageMode(!pageMode);
+    requestUpdate();
+    return;
+  }
+
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     confirm();
     return;
@@ -248,11 +274,13 @@ void EpubReaderPercentSelectionActivity::buildPercentScreen(UiScreen& screen) {
   spec.chromeAction = ACTION_CHROME;
   spec.hintLine1 = hint1;
   spec.hintLine2 = hint2;
+  spec.hintLine3 = canSwitchMode() ? tr(STR_GO_TO_SWITCH_HINT) : nullptr;
   buildSliderDialogScreen(screen, uiTarget, mappedInput, spec);
 }
 
-// Popup with the value as the headline, the valid range under it, and a
-// 1-9 / delete-0-OK number pad. Typing replaces the shown value; OK jumps.
+// Popup with the value as the headline, the valid range under it, a Page | %
+// switch when both are available, and a 1-9 / delete-0-OK number pad. Typing
+// replaces the shown value; OK jumps.
 void EpubReaderPercentSelectionActivity::buildKeypadScreen(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto& theme = screen.theme();
@@ -289,7 +317,7 @@ void EpubReaderPercentSelectionActivity::buildKeypadScreen(UiScreen& screen) {
   // Same panel chrome as the slider dialog / OptionPopup. Static: the props
   // embed StyleSets, well past the 256-byte local stack budget.
   static fui::OptionDialogProps props;
-  props.title = pageMode ? tr(STR_GO_TO_PAGE) : tr(STR_GO_TO_PERCENT);
+  props.title = canSwitchMode() ? tr(STR_GO_TO) : tr(STR_GO_TO_PERCENT);
   props.headline = readout;
   props.message = range;
   props.options = nullptr;
@@ -314,28 +342,52 @@ void EpubReaderPercentSelectionActivity::buildKeypadScreen(UiScreen& screen) {
   props.styles.focused = props.styles.normal;
   props.styles.active = props.styles.normal;
   props.styles.disabled = props.styles.normal;
-  props.contentHeight = static_cast<int16_t>(kKeypadRows * kKeyHeight + (kKeypadRows - 1) * kKeyGap);
+  const int bandRows = kKeypadRows + (canSwitchMode() ? 1 : 0);
+  props.contentHeight = static_cast<int16_t>(bandRows * kKeyHeight + (bandRows - 1) * kKeyGap);
 
   const fui::Rect screenRect = screen.frame().screen();
   const int16_t width = fui::clampI16(
       std::min<int>(screenRect.width * 3 / 4, screenRect.width - metrics.optionPopupDialogSideMargin * 2));
-  const int16_t height = fui::clampI16(fui::optionDialogHeight(screen.target(), props, width), 0, screenRect.height);
+  int16_t height = fui::optionDialogHeight(screen.target(), props, width);
+  if (height > screenRect.height) {
+    // Landscape: shorter keys instead of a band running over the readout.
+    props.contentHeight = static_cast<int16_t>(props.contentHeight - (height - screenRect.height));
+    height = screenRect.height;
+  }
   const fui::Rect dialog = fui::centeredRect(screenRect, fui::Size{width, height});
   // Chrome guard first, keys after: routing scans newest-first, so the keys
   // win inside the dialog and the guard absorbs the rest.
   screen.frame().hit(dialog, ACTION_CHROME, 0, fui::InputTouch);
-  const fui::Rect band = fui::optionDialog(screen.frame(), dialog, props);
+  fui::Rect band = fui::optionDialog(screen.frame(), dialog, props);
 
   fui::KeyGridProps grid;
-  grid.keys = keypadKeys;
-  grid.rows = kKeypadRows;
-  grid.cols = kKeypadCols;
-  grid.action = ACTION_KEY;
   grid.inputMask = fui::InputTouch;
   grid.labelText = theme.bodyText;
   grid.labelText.align = fui::TextAlign::Center;
   grid.gap = kKeyGap;
   grid.radius = theme.controlRadius;
+
+  if (canSwitchMode()) {
+    const int16_t rowHeight = static_cast<int16_t>((band.height - (bandRows - 1) * kKeyGap) / bandRows);
+    modeKeys[0].label = tr(STR_GO_TO_PAGE_OPTION);
+    modeKeys[0].value = MODE_PAGES;
+    modeKeys[1].label = "%";
+    modeKeys[1].value = MODE_PERCENT;
+    grid.keys = modeKeys;
+    grid.rows = 1;
+    grid.cols = 2;
+    grid.selectedIndex = pageMode ? 0 : 1;
+    grid.action = ACTION_MODE;
+    fui::keyGrid(screen.frame(), fui::Rect{band.x, band.y, band.width, rowHeight}, grid);
+    band.y = static_cast<int16_t>(band.y + rowHeight + kKeyGap);
+    band.height = static_cast<int16_t>(band.height - rowHeight - kKeyGap);
+  }
+
+  grid.keys = keypadKeys;
+  grid.rows = kKeypadRows;
+  grid.cols = kKeypadCols;
+  grid.selectedIndex = -1;
+  grid.action = ACTION_KEY;
   fui::keyGrid(screen.frame(), band, grid);
 }
 

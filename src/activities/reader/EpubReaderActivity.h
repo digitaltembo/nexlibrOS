@@ -19,6 +19,7 @@
 #include "DictionaryWordSelectActivity.h"
 #include "EpubReaderMenuActivity.h"
 #include "LinkNoteTitle.h"
+#include "NavigationHistory.h"
 #include "ProgressMapper.h"
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
@@ -87,7 +88,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void prerenderAdjacentPage(int fontId, int marginLeft, int marginTop, int direction, uint8_t* lsb, uint8_t* msb);
   bool bookmarkRemoved = false;
   std::vector<BookmarkEntry> cachedBookmarks;
-  // Whole-book page numbers for the compact toolbar and Go to page.
+  // Whole-book page numbers for the compact toolbar and Go to.
   BookPageEstimate bookPages;
   // What the word selector asked for; acted on once it closes.
   DictionaryWordSelectActivity::Outcome wordSelectOutcome;
@@ -147,17 +148,18 @@ class EpubReaderActivity final : public ReaderActivity {
   std::vector<PageLink> currentPageLinks;
   int currentPageLinkMarginLeft = 0;
   int currentPageLinkMarginTop = 0;
-  struct SavedPosition {
-    int spineIndex;
-    int pageNumber;
-  };
-  static constexpr int MAX_FOOTNOTE_DEPTH = 3;
-  SavedPosition savedPositions[MAX_FOOTNOTE_DEPTH] = {};
-  int footnoteDepth = 0;
-  // The back-stack outlives the reader (sleep, home) in links.bin so Back
-  // still returns to where a followed link was tapped.
-  void saveLinkStack() const;
-  void loadLinkStack();
+  // Jumps made in this book, for Back and Forward in the reader menu and the
+  // quick return from a followed link. Used by the loop task only. Outlives the
+  // reader (sleep, home) in links.bin.
+  NavigationHistory history;
+  void saveHistory() const;
+  void loadHistory();
+  NavigationHistory::Position historyPosition() const;
+  // Call before a jump sets its target: records where it leaves from and drops
+  // any target an earlier move left behind. Caller holds RenderLock.
+  void beginJump(NavigationHistory::Jump jump);
+  void clearPendingTarget();
+  enum class HistoryMove { Back, Forward, ReturnFromLink };
 
   uint16_t buildViewportWidth = 0;
   uint16_t buildViewportHeight = 0;
@@ -251,8 +253,8 @@ class EpubReaderActivity final : public ReaderActivity {
   void addBookmark();
   void updateBookmarkFlag();
 
-  void navigateToHref(const std::string& href, bool savePosition = false);
-  void restoreSavedPosition();
+  void navigateToHref(const std::string& href);
+  void navigateHistory(HistoryMove move);
 
   void renderContents(std::unique_ptr<Page> page, int orientedMarginTop, int orientedMarginRight,
                       int orientedMarginBottom, int orientedMarginLeft);

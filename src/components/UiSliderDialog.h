@@ -35,6 +35,7 @@ struct UiSliderDialogSpec {
   // Step hints for button boards (small step, large step); skipped on touch.
   const char* hintLine1 = nullptr;
   const char* hintLine2 = nullptr;
+  const char* hintLine3 = nullptr;  // optional extra line
 };
 
 inline void buildSliderDialogScreen(UiAppHost::UiScreen& screen, freeink::ui::GfxRendererTarget& uiTarget,
@@ -54,7 +55,8 @@ inline void buildSliderDialogScreen(UiAppHost::UiScreen& screen, freeink::ui::Gf
   const int16_t bandHeight = touch ? 56 : 24;
   const int16_t capLh = screen.target().lineHeight(theme.smallText.font);
   const int16_t sliderH = static_cast<int16_t>(capLh + theme.spaceMd + bandHeight);
-  const int16_t hintsH = touch ? 0 : static_cast<int16_t>(capLh * 2 + theme.spaceSm + theme.spaceMd);
+  const int16_t hintStep = static_cast<int16_t>(capLh + theme.spaceSm);
+  const int16_t hintsH = touch ? 0 : static_cast<int16_t>(capLh + hintStep * (spec.hintLine3 ? 2 : 1) + theme.spaceMd);
 
   // Dialog chrome and slots, styled exactly like OptionPopup: bordered popup
   // panel per theme frame metrics, body-font caption, [-] [+] [Confirm] as
@@ -123,16 +125,20 @@ inline void buildSliderDialogScreen(UiAppHost::UiScreen& screen, freeink::ui::Gf
   const fui::Rect band = fui::optionDialog(screen.frame(), dialog, props);
 
   if (!touch) {
-    // Two-line step hint (front buttons = fine step, side buttons = coarse
-    // step) under the slider, preformatted by the caller so the layout
-    // doesn't depend on a separator hidden in translated text.
+    // Step hints (front buttons = fine step, side buttons = coarse step) and an
+    // optional extra line under the slider, preformatted by the caller so the
+    // layout doesn't depend on a separator hidden in translated text.
     fui::TextStyle hint = theme.smallText;
     hint.align = fui::TextAlign::Center;
     const int16_t hintY = static_cast<int16_t>(band.y + sliderH + theme.spaceMd);
     if (spec.hintLine1) screen.target().text(fui::Rect{band.x, hintY, band.width, capLh}, spec.hintLine1, hint);
     if (spec.hintLine2) {
-      screen.target().text(fui::Rect{band.x, static_cast<int16_t>(hintY + capLh + theme.spaceSm), band.width, capLh},
-                           spec.hintLine2, hint);
+      screen.target().text(fui::Rect{band.x, static_cast<int16_t>(hintY + hintStep), band.width, capLh}, spec.hintLine2,
+                           hint);
+    }
+    if (spec.hintLine3) {
+      screen.target().text(fui::Rect{band.x, static_cast<int16_t>(hintY + hintStep * 2), band.width, capLh},
+                           spec.hintLine3, hint);
     }
   }
 

@@ -18,7 +18,9 @@ class EpubReaderMenuActivity final : public UiListActivity {
     NIGHT_MODE,
     FRONTLIGHT,
     BLUETOOTH,
-    GO_TO_PERCENT,
+    GO_TO,
+    HISTORY_BACK,
+    HISTORY_FORWARD,
     AUTO_PAGE_TURN,
     ROTATE_SCREEN,
     BOOKMARKS,
@@ -32,7 +34,6 @@ class EpubReaderMenuActivity final : public UiListActivity {
     DELETE_CACHE,
     DICTIONARY,
     // Compact toolbar More panel only (see BaseTheme::compactReaderToolbar).
-    GO_TO_PAGE,
     SEARCH
   };
 
@@ -42,12 +43,13 @@ class EpubReaderMenuActivity final : public UiListActivity {
   };
 
   static void toggleBluetooth();
-  static void buildMenuItems(std::vector<MenuItem>& items, bool hasFootnotes, bool hasBookmarks, bool hasClippings);
+  static void buildMenuItems(std::vector<MenuItem>& items, bool hasFootnotes, bool hasBookmarks, bool hasClippings,
+                             bool canGoBack, bool canGoForward);
 
   explicit EpubReaderMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& title,
                                   const int currentPage, const int totalPages, const int bookProgressPercent,
                                   const uint8_t currentOrientation, const bool hasFootnotes, bool hasBookmarks,
-                                  bool hasClippings);
+                                  bool hasClippings, bool canGoBack, bool canGoForward);
 
   void render(RenderLock&&) override;
   bool handleHomeGesture() override;
@@ -58,7 +60,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
   // fixed-capacity array avoids any heap allocation for the row list. Labels
   // are set once in the constructor (buildMenuRowItems()); buildScreen()
   // only refreshes rows whose values reflect live state.
-  static constexpr size_t MAX_MENU_ITEMS = 20;
+  static constexpr size_t MAX_MENU_ITEMS = 21;
   freeink::ui::ListItem menuRowItems[MAX_MENU_ITEMS]{};
   void buildMenuRowItems();
 
