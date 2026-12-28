@@ -6,11 +6,11 @@ This guide helps you build and run CrossPoint locally.
 
 - [pioarduino Core](https://github.com/pioarduino/platformio-core) (`pio`) or VS Code + [pioarduino IDE](https://github.com/pioarduino/pioarduino-vscode-ide), using the pinned core below
 - Python 3.13 (matches CI)
-- `clang-format` 21+ in your `PATH` (CI uses clang-format 21)
+- `clang-format` 23+ in your `PATH` (CI uses clang-format 23)
 - USB-C cable
 - A device matching the build profile for hardware testing
 
-If `./bin/clang-format-fix` fails with either of these errors, install clang-format 21:
+If `./bin/clang-format-fix` fails with either of these errors, install clang-format 23:
 
 - `clang-format: No such file or directory`
 - `.clang-format: error: unknown key 'AlignFunctionDeclarations'`
@@ -19,14 +19,14 @@ Examples:
 
 ```sh
 # Debian/Ubuntu (try this first)
-sudo apt-get update && sudo apt-get install -y clang-format-21
+sudo apt-get update && sudo apt-get install -y clang-format-23
 
 # If the package is unavailable, add LLVM apt repo and retry
 wget https://apt.llvm.org/llvm.sh
 chmod +x llvm.sh
-sudo ./llvm.sh 21
+sudo ./llvm.sh 23
 sudo apt-get update
-sudo apt-get install -y clang-format-21
+sudo apt-get install -y clang-format-23
 
 # macOS (Homebrew)
 brew install clang-format
@@ -35,10 +35,10 @@ brew install clang-format
 Then verify:
 
 ```sh
-clang-format-21 --version
+clang-format-23 --version
 ```
 
-The reported major version must be 21 or newer.
+The reported major version must be 23 or newer.
 
 ## Clone and initialize
 

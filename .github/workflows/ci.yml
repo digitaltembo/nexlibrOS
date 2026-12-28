@@ -1,6 +1,8 @@
 name: CI (build)
 
 on:
+  # Run by hand: Actions > CI (build) > Run workflow, or `gh workflow run ci.yml --ref <branch>`.
+  workflow_dispatch:
   push:
     branches: [master]
   pull_request:
@@ -20,17 +22,17 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install clang-format-21
+      - name: Install clang-format-23
         run: |
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 21
+          sudo ./llvm.sh 23
           sudo apt-get update
-          sudo apt-get install -y clang-format-21
+          sudo apt-get install -y clang-format-23
 
       - name: Run clang-format
         run: |
-          PATH="/usr/lib/llvm-21/bin:$PATH" ./bin/clang-format-fix
+          PATH="/usr/lib/llvm-23/bin:$PATH" ./bin/clang-format-fix
           git diff --exit-code || (echo "Please run 'bin/clang-format-fix' to fix formatting issues" && exit 1)
 
   cppcheck:

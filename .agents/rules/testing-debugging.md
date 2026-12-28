@@ -69,9 +69,10 @@ Use serial traces to establish the failure path before changing resources.
 
 Inspect current matrices under `.github/workflows/` before claiming board
 coverage. Preserve pinned core/packages and patches. Release/RC board-specific
-asset naming must agree with OTA discovery. `ci.yml` runs only for pull requests and
-pushes to `master`, so commits on `main` are not checked by CI: local checks are the
-only gate before a release.
+asset naming must agree with OTA discovery. `ci.yml` runs for pull
+requests, pushes to `master`, and by hand (Actions > CI (build) > Run workflow, or
+`gh workflow run ci.yml --ref <branch>`). Pushes to `main` do not start it and releases
+do not wait for it, so before a release run it by hand or rely on local checks.
 
 ### Serial Monitor Options
 
